@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABS Shadow Rating</title>
+<style>
+:root{
+  --bg:#050814; --bg2:#0A1124; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07); --edge:rgba(255,255,255,.10); --edge2:rgba(255,255,255,.18);
+  --ink:#E9EFFA; --ink2:#C4D0E4; --muted:#8497B2; --accent:#38BDF8; --accent2:#818CF8; --accent3:#C084FC;
+  --good:#2DD4BF; --warn:#FBBF24; --bad:#FB7185; --a-aa:#2DD4BF; --a-a:#60A5FA; --a-baa:#FBBF24; --a-ba:#FB7185;
+  --shadow:0 10px 40px rgba(0,0,0,.45); --field:rgba(255,255,255,.06); --glow:0 0 0 3px rgba(56,189,248,.14);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color-scheme:dark;
+}
+:root[data-theme=light]{
+  --bg:#EDF1F8; --bg2:#E4EAF4; --panel:rgba(255,255,255,.78); --panel2:rgba(255,255,255,.95); --edge:rgba(15,27,45,.10); --edge2:rgba(15,27,45,.20);
+  --ink:#0E1A2E; --ink2:#2B3B55; --muted:#5C6E8A; --accent:#0B7FB8; --accent2:#4F5BD5; --accent3:#8B3FD0;
+  --good:#0E9F8E; --warn:#B7791F; --bad:#D93A55; --a-aa:#0E9F8E; --a-a:#2F6FD0; --a-baa:#B7791F; --a-ba:#D93A55;
+  --shadow:0 10px 30px rgba(20,40,80,.12); --field:rgba(15,27,45,.05); --glow:0 0 0 3px rgba(11,127,184,.14);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);overflow-x:hidden}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(900px 500px at 12% -8%,rgba(56,189,248,.11),transparent 60%),
+  radial-gradient(800px 520px at 92% 8%,rgba(129,140,248,.09),transparent 60%),
+  radial-gradient(700px 600px at 50% 110%,rgba(45,212,191,.06),transparent 60%)}
+.aurora::after{content:"";position:absolute;inset:0;opacity:.5;background-image:linear-gradient(var(--edge) 1px,transparent 1px),linear-gradient(90deg,var(--edge) 1px,transparent 1px);background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 50% 0,#000 0,transparent 70%);mask-image:radial-gradient(ellipse at 50% 0,#000 0,transparent 70%)}
+:root[data-theme=light] .aurora{opacity:.55}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:76px 1fr;min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 0;border-right:1px solid var(--edge);background:linear-gradient(180deg,var(--panel),transparent)}
+.logo{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;margin-bottom:18px;background:linear-gradient(145deg,#0B1B33,#16275A);border:1px solid var(--edge2)}
+.logo svg{width:24px;height:24px}
+.navb{position:relative;width:60px;padding:10px 0 8px;border:0;background:none;color:var(--muted);cursor:pointer;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:5px;font:500 10.5px/1.1 var(--sans);letter-spacing:.01em;transition:background .15s,color .15s}
+.navb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.navb:hover{color:var(--ink);background:var(--panel)}
+.navb[aria-current=true]{color:var(--ink);background:var(--panel2)}
+.navb[aria-current=true] svg{stroke:var(--accent)}
+.navb[aria-current=true]::before{content:"";position:absolute;left:-9px;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.rdiv{width:28px;height:1px;background:var(--edge);margin:8px 0}
+.rail .sp{flex:1}
+.main{min-width:0;padding:0 22px 40px}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 0}
+.wm{font:700 20px/1 var(--sans);letter-spacing:-.025em;color:var(--ink)}
+.brand p{margin:4px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.01em}
+.bar .grow{flex:1}
+.live{display:inline-flex;align-items:center;gap:7px;font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--good);padding:6px 10px;border:1px solid var(--edge);border-radius:99px;background:var(--panel)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 0 var(--good);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(45,212,191,.55)}70%{box-shadow:0 0 0 8px rgba(45,212,191,0)}100%{box-shadow:0 0 0 0 rgba(45,212,191,0)}}
+.btn{font:600 12.5px/1 var(--sans);padding:9px 13px;border-radius:10px;border:1px solid var(--edge2);background:var(--panel);color:var(--ink);cursor:pointer;transition:.2s}
+.btn:hover{border-color:var(--accent);box-shadow:var(--glow)}
+.btn.pri{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#04101E}
+.btn.sm{padding:6px 10px;font-size:11.5px}
+select,input[type=number],input[type=text],textarea{width:100%;padding:9px 11px;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:9px;transition:.15s}
+textarea{font-family:var(--mono);font-size:12px;resize:vertical;min-height:84px}
+select option{background:var(--bg2);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.content{display:grid;grid-template-columns:minmax(330px,430px) minmax(0,1fr);gap:20px;align-items:start}
+.content.full{display:block}
+@media (max-width:1060px){.content{grid-template-columns:1fr}}
+@media (max-width:760px){.app{grid-template-columns:1fr;padding-bottom:70px}
+  .rail{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;flex-direction:row;justify-content:space-around;padding:6px 4px;border-top:1px solid var(--edge);border-right:0;background:var(--bg2);z-index:20}
+  .logo,.rail .sp{display:none}.navb{width:auto;flex:1}.main{padding:0 12px 30px}}
+.glass{background:var(--panel);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.panel{padding:18px}
+.panel+.panel,.glass+.glass{margin-top:16px}
+.ph{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.ph h2{margin:0;font:700 15px/1.2 var(--sans);letter-spacing:-.01em}
+.tag{font:700 10px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding:4px 7px;border-radius:6px;background:rgba(56,189,248,.12)}
+.sub{margin:0 0 14px;color:var(--muted);font-size:12.5px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label,.lbl{font:600 11.5px/1.2 var(--sans);letter-spacing:.03em;color:var(--ink2)}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.4}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:520px){.row2,.row3{grid-template-columns:1fr}}
+.sfx{position:relative}.sfx input{padding-right:30px}.sfx i{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-style:normal;font-size:12px;pointer-events:none}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--field);border:1px solid var(--edge);gap:2px}
+.seg button{border:0;background:none;color:var(--muted);font:600 12px/1 var(--sans);padding:7px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge2)}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:13px}
+.switch input{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:99px;background:var(--field);border:1px solid var(--edge2);position:relative;cursor:pointer;transition:.2s;flex:none}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.2s}
+.switch input:checked{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+.switch input:checked::after{left:18px;background:#fff}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;margin:5px 0;cursor:pointer}.chk input{margin-top:2px;accent-color:var(--accent)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:7px 6px;text-align:right;border-bottom:1px solid var(--edge)}th{font:600 10.5px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+th:first-child,td:first-child{text-align:left}
+.cls td{padding:4px 3px}.cls input{padding:7px 7px;text-align:right;font-size:13px}.cls input.nm{text-align:left}
+.x{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}.x:hover{color:var(--bad);background:var(--panel)}
+.scroll{overflow-x:auto}
+details.d{margin-top:8px;border-top:1px solid var(--edge);padding-top:8px}details.d summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--ink2);padding:5px 0}
+.toast{position:fixed;top:16px;right:16px;z-index:60;max-width:min(420px,calc(100vw - 32px));padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.45;background:var(--bg2);border:1px solid var(--edge2);box-shadow:var(--shadow);color:var(--ink)}
+.toast.ok{border-color:rgba(45,212,191,.55)}.toast.err{border-color:rgba(251,113,133,.6)}.toast b{font-weight:700}.toast .x{float:right;margin:-4px -6px 0 10px;background:none;border:0;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.dl{display:grid;gap:8px;margin-top:6px}.dl .it{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--edge);border-radius:12px;background:var(--panel)}
+.dl .it.cur{border-color:rgba(45,212,191,.55)}.dl .nm{font-weight:600;word-break:break-all}.dl .meta{font-size:11.5px;color:var(--muted);margin-top:2px}.dl .acts{display:flex;gap:6px;flex-wrap:wrap}
+
+.trow{display:grid;grid-template-columns:minmax(140px,1.15fr) 1fr 1fr;align-items:center;padding:5px 0;border-bottom:1px solid var(--edge);font-size:12.5px}
+.trow .tl b{display:block;font-weight:600}.trow .tl span{font-size:11px;color:var(--muted)}
+.tb{display:flex;align-items:center;height:24px}.tb.l{justify-content:flex-end;padding-right:2px}.tb.r{border-left:1px solid var(--edge2);padding-left:2px}
+.tb i{display:inline-flex;align-items:center;justify-content:center;height:18px;min-width:26px;border-radius:5px;font:700 11px var(--mono);font-style:normal;color:#04101E}
+.tb i.neg{background:var(--bad)}.tb i.pos{background:var(--good)}.tb i.zero{background:transparent;color:var(--muted);border:1px dashed var(--edge2)}
+.thead{display:grid;grid-template-columns:minmax(140px,1.15fr) 1fr 1fr;font-size:10.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;padding-bottom:4px}.thead span:nth-child(2){text-align:right;padding-right:4px}.thead span:nth-child(3){padding-left:4px}
+.cush td,.cush th{white-space:normal;text-align:left;font-size:12px;vertical-align:top}.cush .cb{height:4px;border-radius:3px;margin-top:5px;background:var(--bad)}.cush .cb.m{background:var(--warn)}.cush .cb.g{background:var(--good)}
+.cewrap{position:relative;padding-top:22px;margin-top:6px}
+.cerow{display:grid;grid-template-columns:130px 1fr 96px;align-items:center;height:34px;cursor:pointer;border-radius:8px}.cerow:hover,.cerow.sel{background:var(--panel2)}
+.cel{padding:0 8px 0 8px;font-size:13px;white-space:nowrap}.cel .cer{font-weight:700;margin-left:4px}.cev{padding-left:10px;font:600 12px var(--mono);text-align:right;padding-right:6px}
+.cebar{position:relative;display:flex;height:18px;border-radius:6px;overflow:hidden}.cebar i{display:block;height:100%}
+.ceneg{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(135deg,rgba(251,113,133,.9) 0 4px,rgba(251,113,133,.35) 4px 8px)}
+.ceref{position:absolute;top:18px;bottom:0;border-left:1.5px dashed var(--ink2);pointer-events:none;opacity:.75}
+.ceref em{position:absolute;top:-17px;font:600 10.5px var(--sans);font-style:normal;color:var(--ink2);white-space:nowrap}
+.ceref.a em{right:4px}.ceref.b em{left:4px}
+.cleg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2);margin:6px 0 2px}.cleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cmpt{border-collapse:separate;border-spacing:0;width:100%}.cmpt th,.cmpt td{padding:8px 10px;border-bottom:1px solid var(--edge);text-align:right;vertical-align:middle;white-space:nowrap;font-size:12.5px}
+.cmpt th:first-child,.cmpt td:first-child{text-align:left;position:sticky;left:0;background:var(--bg2);z-index:1;min-width:190px}
+.cmpt thead th{vertical-align:top;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);font-size:12.5px;min-width:170px}
+.cmpt .sec td{font:700 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding-top:16px;background:var(--bg2)}
+.cmpt td.chg{background:rgba(251,191,36,.13)}.cmpt .rt{font:800 17px var(--sans)}.cmpt .wr{white-space:normal;text-align:right;font-size:11.5px;color:var(--ink2);line-height:1.4}
+.cmpt input.cmpnm{width:100%;font-weight:700;padding:6px 8px;text-align:left}.cmpt .rf{font:700 9.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);text-align:right}
+.dchip{display:inline-block;margin-left:6px;font:700 10.5px var(--mono);padding:2px 6px;border-radius:99px}.dchip.up{background:rgba(45,212,191,.18);color:var(--good)}.dchip.dn{background:rgba(251,113,133,.18);color:var(--bad)}.dchip.eq{color:var(--muted)}
+.stk{display:flex;height:14px;width:150px;border-radius:5px;overflow:hidden;margin-left:auto}.stk i{display:block;height:100%}
+.cmptool{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.cmptool .field{margin:0}
+.msg{padding:10px 13px;border-radius:11px;font-size:12.5px;margin:0 0 12px;border:1px solid var(--edge)}
+.msg.err{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.4);color:var(--ink)}.msg.warn{background:rgba(251,191,36,.10);border-color:rgba(251,191,36,.35)}
+.msg.ok{background:rgba(45,212,191,.10);border-color:rgba(45,212,191,.35)}.msg.info{background:var(--panel)}
+.spark{display:block;width:100%;height:56px;margin-top:6px;border-radius:9px;background:var(--field);border:1px solid var(--edge)}
+/* ===== stage ===== */
+.hero{padding:20px 22px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;right:-80px;top:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(129,140,248,.14),transparent 70%);pointer-events:none}
+.eyebrow{font:700 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.headline{margin:8px 0 0;font:700 20px/1.35 var(--sans);letter-spacing:-.015em;max-width:60ch}
+.headline b{color:var(--accent);font-weight:700}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.badge{font:600 11.5px/1 var(--sans);padding:6px 10px;border-radius:99px;border:1px solid var(--edge2);background:var(--panel)}
+.badge.good{color:var(--good);border-color:rgba(45,212,191,.4)}.badge.warn{color:var(--warn);border-color:rgba(251,191,36,.4)}.badge.bad{color:var(--bad);border-color:rgba(251,113,133,.4)}
+.split{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:760px){.split{grid-template-columns:1fr}}
+.tower{position:relative;height:400px;width:100%;max-width:260px;margin:0 auto;padding:8px 0}
+.tower .col{position:absolute;left:30px;right:66px;top:8px;bottom:8px;display:flex;flex-direction:column-reverse;gap:3px}
+.layer{position:relative;border-radius:9px;overflow:hidden;transition:flex-basis .5s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;justify-content:space-between;padding:0 10px;font:700 12px/1 var(--sans);color:#04101E;min-height:18px;background:var(--c)}
+.layer::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.28),rgba(255,255,255,0) 45%,rgba(0,0,0,.14));pointer-events:none}
+.layer.cash{background:repeating-linear-gradient(135deg,rgba(255,255,255,.16) 0 6px,rgba(255,255,255,.04) 6px 12px),#64748B;color:#fff}
+.layer .wipe{position:absolute;left:0;right:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(220,38,38,.92) 0 5px,rgba(127,29,29,.92) 5px 10px);transition:height .5s cubic-bezier(.2,.8,.2,1);height:0}
+.layer span{position:relative;z-index:1;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.layer .wl{position:relative;z-index:2;color:#fff;font-size:10.5px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.water{position:absolute;left:18px;right:-4px;height:0;border-top:2px dashed #FF5C7A;z-index:5;transition:bottom .5s cubic-bezier(.2,.8,.2,1);}
+.water b{position:absolute;right:0;top:-9px;font:700 10.5px/1 var(--mono);color:#fff;background:#E11D48;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.axis{position:absolute;left:0;top:8px;bottom:8px;width:22px;display:flex;align-items:center;justify-content:center}
+.axis span{writing-mode:vertical-rl;transform:rotate(180deg);font:700 9.5px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.cards{display:flex;flex-direction:column;gap:9px}
+.tc{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--panel2);border:1px solid var(--edge);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%;transition:.2s}
+.tc:hover{border-color:var(--edge2);transform:translateX(2px)}.tc[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+.tc .cl{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font:800 15px/1 var(--sans);color:#04101E;background:var(--c)}
+.tc .nm{font-weight:700}.tc .ds{font-size:11.5px;color:var(--muted);margin-top:1px}
+.tc .rt{text-align:right}.tc .big{font:800 24px/1 var(--sans);letter-spacing:-.02em;color:var(--c)}.tc .sm{font-size:11px;color:var(--muted);margin-top:3px}
+.f-aa{--c:var(--a-aa)}.f-a{--c:var(--a-a)}.f-baa{--c:var(--a-baa)}.f-ba{--c:var(--a-ba)}
+.ribbon{padding:18px 20px}
+.rrow{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;margin:9px 0}
+.rrow .rn{font:800 13px/1 var(--sans);color:var(--ink2)}
+.scale{position:relative;height:26px}
+.scale .track{position:absolute;left:0;right:0;top:9px;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--a-aa) 0,var(--a-aa) 22%,var(--a-a) 24%,var(--a-a) 40%,var(--a-baa) 43%,var(--a-baa) 58%,var(--a-ba) 62%,var(--a-ba) 100%);opacity:.45}
+.scale .rg{position:absolute;top:6px;height:14px;border-radius:99px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.45);transition:left .5s,width .5s}
+.scale .dot{position:absolute;top:3px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:3px solid var(--bg);background:var(--c);transition:left .5s cubic-bezier(.2,.8,.2,1);z-index:3}
+.scale .ring{position:absolute;top:3px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:3px solid var(--c);background:transparent;transition:left .5s cubic-bezier(.2,.8,.2,1);z-index:2;box-shadow:0 0 0 2px var(--bg)}
+.ticks{display:grid;grid-template-columns:34px 1fr;gap:10px}.ticks div{position:relative;height:16px}
+.ticks span{position:absolute;transform:translateX(-50%);font:600 10px/1 var(--mono);color:var(--muted)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.explorer{padding:18px 20px}
+.xr{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.xr input[type=range]{flex:1;min-width:200px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent3));outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:var(--glow);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:pointer}
+.big-n{font:800 28px/1 var(--mono);letter-spacing:-.03em}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{font:600 11.5px/1 var(--sans);padding:7px 11px;border-radius:99px;border:1px solid var(--edge);background:var(--panel);color:var(--muted);cursor:pointer}
+.chip[aria-pressed=true]{color:var(--ink);border-color:var(--accent);background:rgba(56,189,248,.12)}
+.chart{width:100%;display:block}.chart text{font:10.5px var(--mono);fill:var(--muted)}.chart .t2{fill:var(--ink2);font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.kv div{padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--edge)}.kv span{display:block;font:600 10px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.kv b{font:700 15px/1.3 var(--mono)}
+.det th,.det td{font-size:12px;white-space:nowrap}
+.trigrow{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px;margin:6px 0}
+.tcard{padding:14px;border-radius:14px;border:1px solid var(--edge);background:var(--panel2);margin-bottom:12px}
+.tcard .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.tcard h3{margin:0;font:700 14px/1.2 var(--sans)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.v-good{color:var(--good)}.v-mid{color:var(--warn)}.v-bad{color:var(--bad)}
+.prose{max-width:78ch;line-height:1.65}.prose h2{font:800 24px/1.2 var(--sans);letter-spacing:-.02em;margin:26px 0 8px}.prose h2:first-child{margin-top:4px}.prose h3{font:700 15px/1.3 var(--sans);margin:18px 0 4px}
+.steps{list-style:none;padding:0;margin:14px 0;counter-reset:s}.steps li{counter-increment:s;position:relative;padding:14px 16px 14px 58px;border-radius:14px;margin-bottom:10px;background:var(--panel);border:1px solid var(--edge)}
+.steps li::before{content:counter(s);position:absolute;left:15px;top:13px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font:800 13px/1 var(--sans);color:#04101E;background:linear-gradient(135deg,var(--accent),var(--accent3))}
+.steps b{display:block;margin-bottom:2px}
+.foot{margin:26px 0 0;font-size:11.5px;color:var(--muted);max-width:100ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.btn.icon{display:inline-grid;place-items:center;padding:8px 9px}.btn.icon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.btn.pri{color:#04101E}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start;margin-top:4px}
+.pgrid>.glass{margin:0}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.tgrid .tcard{margin:0}
+.rtool{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 18px;margin-top:4px}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1100px){.rgrid{grid-template-columns:1fr}}
+.movers{font-size:13px;line-height:1.55}
+#errBox:empty{display:none}#errBox{margin-bottom:12px}
+@media (max-width:560px){.pgrid{grid-template-columns:1fr}}
+
+.logo span{font:800 12px/1 var(--sans);letter-spacing:.06em;color:#E6EEFF}
+@media (max-width:760px){.rdiv{display:none}.navb[aria-current=true]::before{display:none}}
+
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="app">
+  <aside class="rail" aria-label="Primary navigation">
+    <div class="logo" aria-hidden="true"><span>ABS</span></div>
+    <button class="navb" data-nav="assets" aria-current="true" title="Assets"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span>Assets</span></button>
+    <button class="navb" data-nav="notes" title="Notes and triggers"><svg viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><span>Notes</span></button>
+    <button class="navb" data-nav="set" title="Settings"><svg viewBox="0 0 24 24"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg><span>Settings</span></button>
+    <div class="rdiv" role="separator"></div>
+    <button class="navb" data-nav="res" title="Results"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Results</span></button>
+    <button class="navb" data-nav="cmp" title="Compare scenarios"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/><path d="M5.5 9h2M5.5 13h2M16.5 9h2M16.5 13h2"/></svg><span>Compare</span></button>
+    <div class="sp"></div>
+    <button class="navb" data-nav="val" title="Validation"><svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Validation</span></button>
+    <button class="navb" data-nav="guide" title="Methodology"><svg viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span>Method</span></button>
+  </aside>
+
+  <div class="main">
+    <header class="bar">
+      <div class="brand"><div class="wm">ABS Shadow Rating</div><p>US auto loan structured credit</p></div>
+      <div class="grow"></div>
+      <label class="lbl" for="preset" style="display:flex;align-items:center;gap:8px">Template
+        <select id="preset" style="width:auto"><option value="prime">US prime auto</option></select></label>
+      <button class="btn" id="btnCopy" type="button">Copy summary</button>
+      <button class="btn icon" id="btnTheme" type="button" aria-label="Toggle light or dark theme" title="Toggle theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      <button class="btn pri" id="btnResults" type="button">View results</button>
+    </header>
+    <div id="errBox"></div>
+    <div id="impToast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- ========== INPUTS ========== -->
+    <div id="viewBuilder">
+      <!-- ASSETS -->
+      <div id="page-assets" class="pgrid">
+        <div class="glass panel">
+          <div class="ph"><span class="tag">1</span><h2>Asset amortization</h2></div>
+          <p class="sub">Scheduled paydown of the collateral pool, before defaults.</p>
+          <div class="seg" role="group" aria-label="Amortization source" style="margin-bottom:12px">
+            <button type="button" data-seg="amortSrc" data-v="gen" aria-pressed="true">Generate from loan terms</button>
+            <button type="button" data-seg="amortSrc" data-v="paste" aria-pressed="false">Paste vector</button>
+          </div>
+          <div id="amortGen">
+            <div class="row2">
+              <div class="field"><label for="warm">Remaining term (months)</label><input id="warm" type="number" step="1" min="12" max="240" data-k="warm" data-t="n"></div>
+              <div class="field"><label for="season">Seasoning (months)</label><input id="season" type="number" step="1" min="0" data-k="season" data-t="n"></div>
+            </div>
+          </div>
+          <div id="amortPaste" hidden>
+            <div class="field"><label for="amortText">Scheduled principal by month (% of original balance)</label>
+              <textarea id="amortText" data-k="amortText" data-t="s" spellcheck="false" placeholder="2.585&#10;2.585&#10;2.081&#10;…"></textarea>
+              <span class="hint" id="amortInfo"></span></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+              <button class="btn sm" id="loadVec" type="button">Load sample 60-month vector</button>
+              <label class="chk" style="margin:0"><input type="checkbox" id="normalize" data-k="normalize" data-t="b"> Normalize to 100%</label></div>
+          </div>
+          <svg class="spark" id="sparkAmort" viewBox="0 0 300 56" preserveAspectRatio="none" aria-label="Pool balance over time"></svg>
+          <div class="row2" style="margin-top:12px">
+            <div class="field"><label for="abs">Voluntary prepayment speed (ABS %)</label><input id="abs" type="number" step="0.05" min="0" data-k="abs" data-t="n"></div>
+            <div class="field"><label for="absStress">Stressed prepayment speed (ABS %)</label><input id="absStress" type="number" step="0.05" min="0" data-k="absStress" data-t="n"></div>
+          </div>
+        </div>
+
+        <div class="glass panel">
+          <div class="ph"><span class="tag">2</span><h2>Yield and servicing</h2></div>
+          <p class="sub">Collateral yield and servicing cost.</p>
+          <div class="row3">
+            <div class="field"><label for="wac">Collateral yield (WAC)</label><div class="sfx"><input id="wac" type="number" step="0.1" min="0" data-k="wac" data-t="n"><i>%</i></div></div>
+            <div class="field"><label for="haircut">Yield haircut</label><div class="sfx"><input id="haircut" type="number" step="0.5" min="0" max="100" data-k="haircut" data-t="n"><i>%</i></div></div>
+            <div class="field"><label for="fee">Servicing fee</label><div class="sfx"><input id="fee" type="number" step="0.1" min="0" data-k="fee" data-t="n"><i>%</i></div></div>
+          </div>
+          <p class="hint" style="margin:-4px 0 8px">The haircut stresses collateral yield. The methodology range is 2.5% to 10%, higher for weaker credits.</p>
+          <details class="d"><summary>Optional: yield vector</summary>
+            <div class="field"><label for="yieldText">Annual yield by month (%)</label><textarea id="yieldText" data-k="yieldText" data-t="s" spellcheck="false" placeholder="9.5&#10;9.5&#10;9.4&#10;…"></textarea><span class="hint">Replaces the flat WAC. The yield haircut continues to apply.</span></div></details>
+        </div>
+
+        <div class="glass panel">
+          <div class="ph"><span class="tag">3</span><h2>Loss assumptions</h2></div>
+          <p class="sub">Expected loss, recoveries, and the timing of defaults.</p>
+          <div class="row2">
+            <div class="field"><label for="pe">Expected cumulative net loss</label><div class="sfx"><input id="pe" type="number" step="0.05" min="0" data-k="pe" data-t="n"><i>%</i></div></div>
+            <div class="field"><label for="peKind">Basis of expected loss</label><select id="peKind" data-k="peKind" data-t="s"><option value="mean">Mean</option><option value="median">Median</option></select></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="aaaMode">Aaa-level loss</label><select id="aaaMode" data-k="aaaMode" data-t="s"><option value="auto">Automatic</option><option value="manual">User-specified</option></select><span class="hint" id="aaaHint"></span></div>
+            <div class="field" id="fAaa" hidden><label for="aaaManual">Aaa-level loss (% of pool)</label><div class="sfx"><input id="aaaManual" type="number" step="0.1" min="0" data-k="aaaManual" data-t="n"><i>%</i></div></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="rec">Recovery rate</label><div class="sfx"><input id="rec" type="number" step="1" min="0" max="95" data-k="rec" data-t="n"><i>%</i></div></div>
+            <div class="field"><label for="lag">Recovery lag (months)</label><input id="lag" type="number" step="1" min="0" max="24" data-k="lag" data-t="n"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="timingSrc">Default timing</label><select id="timingSrc" data-k="timingSrc" data-t="s"><option value="front">Front-loaded</option><option value="even24">Even over 24 months</option><option value="scurve">S-curve (peak in month 10)</option><option value="paste">Custom vector</option></select></div>
+            <div class="field" id="fLoss1"><label for="loss1">Share of losses in year one</label><div class="sfx"><input id="loss1" type="number" step="5" min="0" max="100" data-k="loss1" data-t="n"><i>%</i></div></div>
+          </div>
+          <div class="field" id="fTimingText" hidden><label for="timingText">Share of defaults by month (%)</label><textarea id="timingText" data-k="timingText" data-t="s" spellcheck="false" placeholder="4.17&#10;4.17&#10;…"></textarea></div>
+          <svg class="spark" id="sparkTiming" viewBox="0 0 300 56" preserveAspectRatio="none" aria-label="Default timing profile"></svg>
+        </div>
+      </div>
+
+      <!-- NOTES (including triggers) -->
+      <div id="page-notes" class="pgrid" hidden>
+        <div class="glass panel">
+          <div class="ph"><span class="tag">4</span><h2>Notes</h2></div>
+          <p class="sub">List classes from most senior to most junior. Sizes are expressed as a percentage of the collateral pool.</p>
+          <div class="scroll"><table class="cls" style="table-layout:fixed">
+            <colgroup><col style="width:22%"><col style="width:32%"><col style="width:32%"><col style="width:14%"></colgroup>
+            <thead><tr><th>Class</th><th>Size (%)</th><th>Coupon (%)</th><th></th></tr></thead><tbody id="classBody"></tbody></table></div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap"><button class="btn sm" id="addClass" type="button">Add class</button><span class="hint" id="capLine"></span></div>
+        </div>
+        <div class="glass panel">
+          <div class="ph"><span class="tag">5</span><h2>Reserve account</h2></div>
+          <p class="sub">Cash held to cover shortfalls.</p>
+          <div class="row2">
+            <div class="field"><label for="reserve">Funded at closing</label><div class="sfx"><input id="reserve" type="number" step="0.05" min="0" data-k="reserve" data-t="n"><i>%</i></div><span class="hint">Percentage of the original pool.</span></div>
+            <div class="field"><label class="lbl">Amortization</label><label class="switch" style="margin-top:6px"><input type="checkbox" id="reserveAmort" data-k="reserveAmort" data-t="b"> Amortizes with the pool</label></div>
+          </div>
+          <div class="row2" id="reserveAmortFields">
+            <div class="field"><label for="reservePct">Target (% of pool balance)</label><div class="sfx"><input id="reservePct" type="number" step="0.05" min="0" data-k="reservePct" data-t="n"><i>%</i></div></div>
+            <div class="field"><label for="reserveFloor">Floor (% of original pool)</label><div class="sfx"><input id="reserveFloor" type="number" step="0.05" min="0" data-k="reserveFloor" data-t="n"><i>%</i></div></div>
+          </div>
+        </div>
+        <div class="glass panel">
+          <div class="ph"><span class="tag">6</span><h2>Overcollateralization and principal</h2></div>
+          <p class="sub">Overcollateralization (OC) is the excess of collateral balance over note balance. Excess spread may be applied to build it.</p>
+          <div class="field"><label for="ocMode">Excess spread policy</label><select id="ocMode" data-k="ocMode" data-t="s"><option value="target">Build OC to target; release the remainder</option><option value="sweep">Full turbo: apply all excess spread to the notes</option></select></div>
+          <div class="row2" id="ocFields">
+            <div class="field"><label for="ocTarget">OC target (% of outstanding)</label><div class="sfx"><input id="ocTarget" type="number" step="0.5" min="0" data-k="ocTarget" data-t="n"><i>%</i></div><span class="hint">A value of 0 holds OC at its floor.</span></div>
+            <div class="field"><label for="ocFloor">OC floor (% of original pool)</label><div class="sfx"><input id="ocFloor" type="number" step="0.05" min="0" data-k="ocFloor" data-t="s"><i>%</i></div><span class="hint">If blank, the initial OC is used.</span></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="prinMode">Principal allocation</label><select id="prinMode" data-k="prinMode" data-t="s"><option value="seq">Sequential</option><option value="prorata">Pro rata until trigger</option></select></div>
+            <div class="field"><label class="lbl">Liquidity</label><label class="chk" style="margin-top:8px"><input type="checkbox" id="prinCoversInt" data-k="prinCoversInt" data-t="b"> Principal collections may cover interest shortfalls</label></div>
+          </div>
+        </div>
+
+        <div class="glass panel" style="grid-column:1/-1">
+          <div class="ph"><span class="tag">7</span><h2>Performance triggers</h2></div>
+          <p class="sub">Performance tests that alter the waterfall when breached. Once breached, a trigger remains in effect. Triggers shape the scenario analysis and affect the indicated ratings only through the first-year excess spread estimate.</p>
+          <div class="tgrid">
+            <div class="tcard">
+              <div class="hd"><h3>Cumulative net loss</h3><label class="switch"><input type="checkbox" id="tCnlOn" data-k="trig.cnl.on" data-t="b"> Active</label></div>
+              <div class="field"><label for="tCnlPreset">Threshold schedule</label><select id="tCnlPreset"><option value="">Apply a template…</option><option value="prime">Prime auto thresholds</option></select></div>
+              <div class="scroll"><table class="cls"><thead><tr><th>From month</th><th>To month</th><th>Max CNL (%)</th><th></th></tr></thead><tbody id="cnlBody"></tbody></table></div>
+              <button class="btn sm" id="addStep" type="button" style="margin-top:8px">Add step</button>
+              <div class="lbl" style="margin:12px 0 4px">Consequence of breach</div>
+              <label class="chk"><input type="checkbox" data-k="trig.cnl.fx.turbo" data-t="b"> Apply all excess spread to repay the notes</label>
+              <label class="chk"><input type="checkbox" data-k="trig.cnl.fx.lock" data-t="b"> Lock the reserve account (no releases)</label>
+              <label class="chk"><input type="checkbox" data-k="trig.cnl.fx.seq" data-t="b"> Switch to sequential principal allocation</label>
+              <label class="chk"><input type="checkbox" data-k="trig.cnl.fx.ocUp" data-t="b"> Raise the OC target to <input type="number" step="0.5" min="0" data-k="trig.cnl.ocUp" data-t="n" style="width:78px;display:inline-block;padding:4px 8px"> %</label>
+            </div>
+            <div class="tcard">
+              <div class="hd"><h3>OC level</h3><label class="switch"><input type="checkbox" data-k="trig.oc.on" data-t="b"> Active</label></div>
+              <div class="field"><label>Breach if OC falls below (% of pool)</label><div class="sfx"><input type="number" step="0.5" min="0" data-k="trig.oc.min" data-t="n"><i>%</i></div></div>
+              <div class="lbl" style="margin:12px 0 4px">Consequence of breach</div>
+              <label class="chk"><input type="checkbox" data-k="trig.oc.fx.turbo" data-t="b"> Apply all excess spread to repay the notes</label>
+              <label class="chk"><input type="checkbox" data-k="trig.oc.fx.lock" data-t="b"> Lock the reserve account</label>
+              <label class="chk"><input type="checkbox" data-k="trig.oc.fx.seq" data-t="b"> Switch to sequential principal allocation</label>
+            </div>
+            <div class="tcard">
+              <div class="hd"><h3>Reserve underfunded</h3><label class="switch"><input type="checkbox" data-k="trig.res.on" data-t="b"> Active</label></div>
+              <div class="field"><label>Breach if the reserve falls below (% of its closing amount)</label><div class="sfx"><input type="number" step="5" min="0" max="100" data-k="trig.res.min" data-t="n"><i>%</i></div></div>
+              <div class="lbl" style="margin:12px 0 4px">Consequence of breach</div>
+              <label class="chk"><input type="checkbox" data-k="trig.res.fx.turbo" data-t="b"> Apply all excess spread to repay the notes</label>
+              <label class="chk"><input type="checkbox" data-k="trig.res.fx.seq" data-t="b"> Switch to sequential principal allocation</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="page-set" class="pgrid" hidden>
+        <div class="glass panel">
+          <div class="ph"><h2>Import and export</h2></div>
+          <p class="sub">Save the current deal as a file, or import a previously saved deal.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="btnExport" type="button">Export deal</button><label class="btn" style="display:inline-block">Import deal<input type="file" id="fileLoad" accept="application/json" hidden></label></div>
+          <div id="impStatus" class="hint" style="margin-top:10px"></div>
+        </div>
+        <div class="glass panel">
+          <div class="ph"><h2>Imported deals</h2></div>
+          <p class="sub">Deal files imported in this browser. Use Load to switch back to one of them. Each entry keeps a copy of the deal as it was when imported.</p>
+          <div id="impList" class="dl"></div>
+          <div style="margin-top:10px"><button class="btn sm" id="impClear" type="button" hidden>Clear list</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== RESULTS ========== -->
+    <div id="viewResults" hidden>
+      <div class="rtool glass">
+        <div class="xr" style="flex:1;min-width:260px"><label class="lbl" for="dial" style="white-space:nowrap">Expected loss multiplier</label><input id="dial" type="range" min="50" max="200" step="5" value="100" aria-describedby="dialV"><b class="mono" id="dialV">100%</b></div>
+        <button class="btn" id="btnSaveScen" type="button" title="Save the current inputs as a named scenario for side-by-side comparison">Save scenario</button>
+        <button class="btn" id="btnEdit" type="button">Edit inputs</button>
+      </div>
+
+      <div class="glass hero" id="hero" style="margin-top:16px">
+        <div class="eyebrow">Indicated ratings</div>
+        <p class="headline" id="headline"></p>
+        <div class="badges" id="badges"></div>
+      </div>
+
+      <div class="rgrid" style="margin-top:16px">
+        <div class="glass panel">
+          <div class="split">
+            <div>
+              <div class="eyebrow" style="margin-bottom:6px">Capital structure</div>
+              <div class="tower" id="tower" aria-hidden="true"><div class="axis"><span>First loss ↑</span></div><div class="col" id="towerCol"></div><div class="water" id="water"><b id="waterLbl"></b></div></div>
+            </div>
+            <div>
+              <div class="eyebrow" style="margin-bottom:8px">Classes (select one for sensitivities)</div>
+              <div class="cards" id="cards"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="glass ribbon">
+            <div class="eyebrow" style="margin-bottom:6px">Indicated rating and plausible range</div>
+            <div id="ribbon"></div>
+            <div class="ticks"><div></div><div id="ticks"></div></div>
+            <div class="legend"><span><i style="background:var(--ink)"></i>Indicated rating</span><span><i style="background:rgba(255,255,255,.35);border-radius:6px;width:20px;height:9px"></i>Plausible range</span></div>
+          </div>
+          <div class="glass panel" style="margin-top:16px" id="sensPanel">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px"><div class="eyebrow">Rating sensitivities</div>
+              <div class="chips" id="sensTabs" role="group" aria-label="Sensitivity views"><button class="chip" type="button" data-tab="sum" aria-pressed="true">Summary</button><button class="chip" type="button" data-tab="drv" aria-pressed="false">Drivers</button><button class="chip" type="button" data-tab="cush" aria-pressed="false">Cushion</button></div></div>
+            <div id="movers" class="movers"></div><div id="drivers" class="movers" hidden></div><div id="cushion" class="movers" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass panel" style="margin-top:16px" id="cePanel">
+        <div class="eyebrow" style="margin-bottom:6px">Credit enhancement breakdown</div>
+        <p class="sub" style="margin-bottom:6px">The loss each class can absorb before it begins to lose principal, and where that protection comes from. Dashed lines mark the expected loss and the Aaa-level loss. Select a class to update the sensitivities.</p>
+        <div class="cleg" id="ceLegend"></div>
+        <div id="ceBox"></div>
+        <details open style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;font-size:12.5px">Figures</summary><div class="scroll" style="margin-top:8px"><table class="det" id="ceTable"></table></div></details>
+        <p class="hint" id="ceNote" style="margin:8px 0 0"></p>
+      </div>
+
+      <div class="glass panel" style="margin-top:16px" id="tgtPanel">
+        <div class="eyebrow" style="margin-bottom:6px">Enhancement needed for a target rating</div>
+        <p class="sub" style="margin-bottom:12px">Choose a class and a target rating. The tool finds the smallest additional reserve or overcollateralization that reaches it, using the same loss-curve method as the ratings above, and then re-runs the resulting structure to confirm the rating.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end">
+          <div class="field" style="margin:0"><label for="tgtClass">Class</label><select id="tgtClass"></select></div>
+          <div class="field" style="margin:0"><label for="tgtRating">Target rating</label><select id="tgtRating"></select></div>
+          <div class="field" style="margin:0"><label for="tgtLever">Add enhancement as</label><select id="tgtLever"><option value="reserve">Reserve account</option><option value="oc">Overcollateralization (smaller Class A)</option></select></div>
+          <div><button class="btn pri" id="tgtGo" type="button" style="width:100%">Calculate</button></div>
+        </div>
+        <div id="tgtOut" style="margin-top:14px"></div>
+      </div>
+
+      <div class="glass explorer" style="margin-top:16px">
+        <div class="eyebrow" style="margin-bottom:8px">Scenario analysis</div>
+        <div class="xr">
+          <div><div class="lbl">Pool net loss</div><div class="big-n" id="scenV">—</div></div>
+          <input id="scen" type="range" min="0" max="30" step="0.1" aria-label="Pool net loss scenario">
+          <div class="chips" id="scenChips"></div>
+        </div>
+        <p class="hint" id="scenTxt" style="margin:10px 0 0"></p>
+        <div class="chips" id="chartTabs" style="margin:14px 0 8px" role="group" aria-label="Chart selection">
+          <button class="chip" type="button" data-chart="bal" aria-pressed="true">Balances</button>
+          <button class="chip" type="button" data-chart="cash" aria-pressed="false">Reserve and cash release</button>
+          <button class="chip" type="button" data-chart="loss" aria-pressed="false">Losses and triggers</button>
+        </div>
+        <div id="chartBox"></div>
+        <div class="kv" id="kv"></div>
+      </div>
+
+      <div class="glass panel" style="margin-top:16px">
+        <details><summary style="cursor:pointer;font-weight:700">Detailed output</summary>
+          <div class="scroll" style="margin-top:10px"><table class="det" id="detTable"></table></div><p class="hint" id="derivedLine" style="margin-top:8px"></p></details>
+      </div>
+    </div>
+
+    <!-- ========== COMPARE ========== -->
+    <div id="viewCompare" hidden>
+      <div class="prose">
+        <h2>Scenario comparison</h2>
+        <p>Save the current inputs as a named scenario, change the structure, and save again. Up to four saved scenarios are compared side by side with the current inputs. Cells that differ from the reference column are shaded. Every rating is recalculated with the same loss-curve method used on the Results page.</p>
+      </div>
+      <div class="glass panel" style="margin-top:14px">
+        <div class="cmptool">
+          <div class="field" style="flex:1;min-width:200px"><label for="cmpName">Scenario name</label><input id="cmpName" type="text" placeholder="e.g. Base case, More OC" maxlength="40"></div>
+          <div><button class="btn pri" id="cmpSave" type="button">Save current inputs</button></div>
+          <div class="field" style="min-width:200px"><label for="cmpRef">Compare against</label><select id="cmpRef"></select></div>
+        </div>
+        <div style="margin-top:12px"><div class="lbl" style="margin-bottom:6px">Saved scenarios in the comparison (up to four)</div><div class="chips" id="cmpChips"></div></div>
+      </div>
+      <div class="glass panel" style="margin-top:16px"><div class="scroll" id="cmpBody"></div>
+        <p class="hint" style="margin:10px 0 0">A positive notch difference means a better rating than the reference column. Scenarios are stored in this browser. Enhancement figures are shares of the original pool balance.</p></div>
+    </div>
+
+    <!-- ========== VALIDATION ========== -->
+    <div id="viewVal" hidden>
+      <div class="prose">
+        <h2>Validation</h2>
+        <p>Two sets of checks are provided. First, the engine is compared with the worked examples that Moody's publishes. Second, indicated ratings for three auto ABS transactions are compared with Moody's published ratings. All figures on this page are computed in the browser.</p>
+      </div>
+      <div class="glass panel" style="margin-top:14px"><div class="ph"><span class="tag">A</span><h2>Engine versus Moody's worked examples</h2></div><div id="valAbs"></div></div>
+      <div class="ph" style="margin:22px 0 10px"><span class="tag">B</span><h2>Transactions versus Moody's published ratings</h2></div>
+      <div class="vgrid" id="valDeals"></div>
+      <p class="foot">Default prepayment speeds were selected with reference to these same transactions, so agreement should be treated as in-sample. WAC, servicing fee, prepayment, recovery, and overcollateralization terms are analyst estimates unless otherwise stated. The transactions were rated under earlier versions of the methodology; the June 2025 revision made limited changes.</p>
+    </div>
+
+    <!-- ========== METHOD ========== -->
+    <div id="viewGuide" hidden>
+      <div class="glass panel prose" style="margin-bottom:18px;max-width:78ch">
+        <div class="eyebrow" style="margin-bottom:6px">Intended use</div>
+        <p style="margin:0">This tool is for bankers structuring an ABS transaction and for treasury teams at originators who want an early view before going to Moody's. Enter the collateral, the notes, and the credit enhancement to see the rating each class might receive, and use the sensitivities to see roughly how much more enhancement would raise a class by one notch. The working target is an estimate within one notch of Moody's rating, since that margin can change how a deal is structured. The Validation page shows how close estimates have been so far.</p>
+      </div>
+      <div class="prose">
+        <h2>Methodology</h2>
+        <p>This tool estimates indicative ratings for US auto loan ABS using the Multi-Class loss-curve approach, with an excess spread credit based on Moody's Appendix 2.</p>
+        <ol class="steps">
+          <li><b>Stress level.</b>The Aaa-level loss is the severe pool loss that a top-rated class must withstand. For expected losses of 5% or more it is read from Moody's published relationship between expected loss and Aaa loss (Exhibit 5). Below 5%, it is set at 4.2 times expected loss. Floors of 2.5% and twice the expected loss apply.</li>
+          <li><b>Loss distribution.</b>Pool net losses are modeled as lognormal and calibrated so that a class attaching at the Aaa-level loss would receive an Aaa rating.</li>
+          <li><b>Rating.</b>A class's loss-absorption capacity equals its credit enhancement plus the portion of excess spread that remains after the yield and prepayment stresses and first-year leakage. Losses beyond that capacity determine an expected loss, a reduction in yield, and a rating through a lookup table. This follows the Multi-Class approach that Moody's applies to US auto loan ABS.</li>
+        </ol>
+        <h3>Scenario analysis</h3><p>The scenario control selects a pool net loss. The capital structure and charts then illustrate how that scenario develops month by month: which classes incur losses, when triggers are breached, and how the reserve account is used. The scenario analysis does not feed the indicated ratings, which come from the method above.</p>
+        <h3>Scope and limitations</h3>
+        <p>The model does not cover auto leases and residual value risk, revolving periods, interest rate swaps, delinquency-based triggers, or counterparty, servicer, and commingling constraints. Indicated ratings for junior classes should be regarded as accurate to approximately two notches, and less so for transactions that build overcollateralization aggressively. Reference: Moody's Global Approach to Rating Auto Loan- and Lease-Backed ABS (23 June 2025), sections 4.3 and 6 and Appendix 2.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== ENGINE: lognormal Multi-Class framework ===== */
+
+// High-accuracy standard normal CDF (series near 0, Mills-ratio continued fraction in the tails)
+function normCDF(z) {
+  if (z === Infinity) return 1;
+  if (z === -Infinity) return 0;
+  const phi = (x) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+  const az = Math.abs(z);
+  if (az < 3.5) {
+    let term = z, sum = z;
+    for (let n = 1; n < 400; n++) {
+      term *= (z * z) / (2 * n + 1);
+      sum += term;
+      if (Math.abs(term) < 1e-18 * Math.abs(sum)) break;
+    }
+    return Math.min(1, Math.max(0, 0.5 + phi(z) * sum));
+  }
+  // tail: Q(x) = phi(x) / (x + 1/(x + 2/(x + 3/(x + ...))))
+  let cf = az;
+  for (let k = 400; k >= 1; k--) cf = az + k / cf;
+  const q = phi(az) / cf;
+  return z > 0 ? 1 - q : q;
+}
+
+function lognormDist(x, m, s) { return x <= 0 ? 0 : normCDF((Math.log(x) - m) / s); }
+
+// g(a): expected value of min(L, a) for lognormal L
+function gFn(a, mu, sigma, meanX) {
+  if (a <= 0) return 0;
+  return meanX * lognormDist(a, mu + sigma * sigma, sigma) + a * lognormDist(1 / a, -mu, sigma);
+}
+
+// Expected loss of a class (as fraction of class size)
+function trancheEL(enhBelow, size, specEnh, spread, mu, sigma, meanX) {
+  const detach = spread + Math.min(enhBelow + size, 1);
+  const attach = spread + Math.min(enhBelow + specEnh, 1);
+  return (gFn(detach, mu, sigma, meanX) - gFn(attach, mu, sigma, meanX)) / size;
+}
+
+// Probability that portfolio loss exceeds the class attachment point
+function tranchePD(enhBelow, specEnh, spread, mu, sigma) {
+  const attach = spread + Math.min(enhBelow + specEnh, 1);
+  if (attach <= 0) return 1;
+  return lognormDist(1 / attach, -mu, sigma);
+}
+
+function npv(rate, cfs) { let s = 0; for (let t = 0; t < cfs.length; t++) s += cfs[t] / Math.pow(1 + rate, t); return s; }
+
+function solveIRR(cfs) {
+  let lo = -0.999999, hi = 10, fLo = npv(lo, cfs), fHi = npv(hi, cfs), it = 0;
+  while (fLo * fHi > 0 && hi < 1e6 && it < 100) { hi *= 2; fHi = npv(hi, cfs); it++; }
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2, fMid = npv(mid, cfs);
+    if (Math.abs(fMid) < 1e-14) return mid;
+    if ((fLo < 0) === (fMid < 0)) { lo = mid; fLo = fMid; } else { hi = mid; fHi = fMid; }
+  }
+  return (lo + hi) / 2;
+}
+
+// IRR reduction in bps: promised coupon minus IRR after expected loss
+function irrReductionBps(size, rate, avgLife, EL) {
+  const n = Math.max(1, Math.floor(avgLife));
+  if (!(size > 0) || !(rate > 0)) return null;
+  const cfs = [-size];
+  for (let i = 1; i < n; i++) cfs.push(size * rate);
+  cfs.push(size * (rate + 1 - EL));
+  return (rate - solveIRR(cfs)) * 10000;
+}
+
+// Calibrate sigma so a 100% / 7.5% / 2yr class attaching at the Aaa level hits the target IRR reduction.
+// Matches the Excel logic: attachment = Aaa level (spread added back inside trancheEL).
+function calibrateSigma(mu, aaaLevel, spread, targetBps) {
+  function f(sigma) {
+    const mean = Math.exp(mu + sigma * sigma / 2);
+    const EL = trancheEL(Math.max(aaaLevel - spread, 0), 1, 0, spread, mu, sigma, mean);
+    return irrReductionBps(1, 0.075, 2, EL) - targetBps;
+  }
+  let lo = 0.005, hi = 6, fLo = f(lo), fHi = f(hi);
+  if (fLo * fHi > 0) return Math.abs(fLo) < Math.abs(fHi) ? lo : hi;
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2, fMid = f(mid);
+    if (Math.abs(fMid) < 1e-9) return mid;
+    if ((fLo < 0) === (fMid < 0)) { lo = mid; fLo = fMid; } else { hi = mid; fHi = fMid; }
+  }
+  return (lo + hi) / 2;
+}
+
+// Convert an expected loss (mean) into the median the model needs, given the Aaa level.
+function meanToMedian(targetMean, aaaLevel, spread, targetBps) {
+  let lo = targetMean * 1e-4, hi = targetMean; // median < mean always
+  for (let i = 0; i < 80; i++) {
+    const med = (lo + hi) / 2, mu = Math.log(med);
+    const sigma = calibrateSigma(mu, aaaLevel, spread, targetBps);
+    const mean = Math.exp(mu + sigma * sigma / 2);
+    if (Math.abs(mean - targetMean) < targetMean * 1e-10) return med;
+    if (mean < targetMean) lo = med; else hi = med;
+  }
+  return (lo + hi) / 2;
+}
+
+/* ===== MIDT tables (transcribed from the Multi-Class Model v2.3 via the replication guide; verify against the Excel) ===== */
+const COARSE = [
+  ['Aaa', -0.001], ['Aa1', 0.365], ['Aa2', 0.985], ['Aa3', 2], ['A1', 3.95], ['A2', 7.05], ['A3', 10.95],
+  ['Baa1', 16], ['Baa2', 23], ['Baa3', 36.5], ['Ba1', 59], ['Ba2', 89], ['Ba3', 124.5],
+  ['B1', 163], ['B2', 207], ['B3', 271], ['Below B3', 450]
+];
+const FINE_ROWS = [
+  ['Aaa', 0, 0.03, 0.2125], ['Aa1', 0.365, 0.5175, 0.8275], ['Aa2', 0.985, 1.1425, 1.65], ['Aa3', 2, 2.35, 3.325],
+  ['A1', 3.95, 4.575, 6.125], ['A2', 7.05, 7.975, 9.925], ['A3', 10.95, 11.975, 14.5],
+  ['Baa1', 16, 17.5, 21], ['Baa2', 23, 25, 31.75], ['Baa3', 36.5, 41.25, 52.5],
+  ['Ba1', 59, 65.5, 80.5], ['Ba2', 89, 97.5, 115.25], ['Ba3', 124.5, 133.75, 153],
+  ['B1', 163, 173, 195], ['B2', 207, 219, 251], ['B3', 271, 291, 380.5]
+];
+const FINE = [];
+FINE_ROWS.forEach(([r, s, m, w]) => { FINE.push([s, r, 'strong'], [m, r, 'mid'], [w, r, 'weak']); });
+FINE.sort((a, b) => a[0] - b[0]);
+
+function coarseRating(bps) {
+  const v = Math.max(bps, 0);
+  let out = COARSE[0][0];
+  for (const [r, lb] of COARSE) if (v >= lb) out = r;
+  return out;
+}
+function fineRating(bps) {
+  const v = Math.max(bps, 0);
+  if (v >= 450) return 'Below B3';
+  let out = FINE[0];
+  for (const row of FINE) if (v >= row[0]) out = row;
+  return '(' + out[2] + ') ' + out[1];
+}
+function ratingIndex(r) { const i = COARSE.findIndex((x) => x[0] === r); return i < 0 ? COARSE.length - 1 : i; }
+
+/* ===== Full evaluation of a structure =====
+   p: { mode:'mean'|'median', pe (fraction, mean) | median (fraction), aaaLevel, spread, extEnh, target, classes:[{name,size,rate,life}] }  senior -> junior */
+/* ===== Moody's Aaa loss, US/Canada auto loans: Exhibit 5 (digitized from the 23 Jun 2025 methodology; +/- ~0.5 pt) ===== */
+const EX5_EL = [5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30];
+const EX5_MEDIAN = [23.7, 30.2, 36.5, 40.0, 43.6, 47.0, 50.6, 54.0, 57.7, 61.1, 64.5];
+const EX5_FLOOR = [16.7, 21.5, 26.9, 30.3, 34.1, 37.1, 40.7, 44.9, 50.2, 55.0, 59.9];
+// returns Aaa loss as a fraction, or null if expected loss is outside the 5%-30% range of the exhibit
+function aaaFromExhibit5(elFrac, which) {
+  const x = elFrac * 100, ys = which === 'floor' ? EX5_FLOOR : EX5_MEDIAN;
+  if (x < EX5_EL[0] - 1e-9 || x > EX5_EL[EX5_EL.length - 1] + 1e-9) return null;
+  for (let i = 0; i < EX5_EL.length - 1; i++) {
+    if (x <= EX5_EL[i + 1] + 1e-9) { const t = (x - EX5_EL[i]) / (EX5_EL[i + 1] - EX5_EL[i]); return (ys[i] + t * (ys[i + 1] - ys[i])) / 100; }
+  }
+  return null;
+}
+
+
+/* ===== Monthly pool and first-year excess spread leakage (Appendix 2 worked example, pp.25-28) =====
+   The pool model reproduces the example's WALs (2.0 / 1.9 / 1.5 yrs) and the month-6 pool factor (84%).
+   The release-probability curve is calibrated to the example's single published leakage figure (0.70% of the pool). */
+const LEAK_K = 13.27; // months until the probability that spare excess spread is released reaches zero
+function absSMM(abs, age) { const d = 1 - abs * (age - 1); return d > 0 ? Math.min(1, abs / d) : 1; }
+function poolPath(o) {
+  const warm = o.warm, season = o.season || 0, rec = o.rec == null ? 0.45 : o.rec, y1 = o.lossYr1Share == null ? 0.25 : o.lossYr1Share;
+  const gross = (o.cumLossNet || 0) / (1 - rec), gy1 = gross * y1, grest = gross - gy1, lastLoss = Math.min(36, warm);
+  const B = [1], D = [0], P = [0], S = [0], V = [0];
+  for (let t = 1; t <= warm; t++) {
+    const b = B[t - 1];
+    if (b <= 1e-12) { B.push(0); D.push(0); P.push(0); S.push(0); V.push(0); continue; }
+    let d = t <= 12 ? gy1 / 12 : (t <= lastLoss && lastLoss > 12 ? grest / (lastLoss - 12) : 0); d = Math.min(d, b);
+    const r = o.wacPool / 12, n = warm - t + 1;
+    const sched = b * (r > 0 ? r / (1 - Math.pow(1 + r, -n)) - r : 1 / n);
+    const perf = b - d, sch = Math.min(sched * (perf / b), perf);
+    let pp;
+    if (o.absTotal != null) { const tot = absSMM(o.absTotal, season + t) * b; pp = Math.max(0, Math.min(tot - d, perf - sch)); V.push(pp / Math.max(perf - sch, 1e-12)); }
+    else { pp = o.volSMM[t] * (perf - sch); V.push(o.volSMM[t]); }
+    B.push(Math.max(0, b - d - sch - pp)); D.push(d); P.push(pp); S.push(sch);
+  }
+  return { B, D, P, S, V, rec };
+}
+function walFromPath(B) { let a = 0; for (let t = 0; t < B.length - 1; t++) a += B[t]; return a / 12; }
+// First-12-month excess spread released to the residual, as a fraction of the original pool balance
+function leakage12(o) {
+  const p = poolPath({ warm: o.warm, wacPool: o.wacPool, season: o.season, absTotal: o.absTotal, cumLossNet: o.cumLossNet, rec: o.rec, lossYr1Share: o.lossYr1Share });
+  const rec = p.rec; let NB = 1 - o.oc0, leak = 0;
+  for (let t = 1; t <= Math.min(12, o.warm); t++) {
+    const b0 = p.B[t - 1], b1 = p.B[t];
+    const es = b0 * o.wacPool / 12 - b0 * o.fee / 12 - NB * o.coupon / 12;
+    const prinColl = p.S[t] + p.P[t] + p.D[t] * rec;
+    const target = Math.max(o.ocTargetPct * b1, o.ocFloor);
+    const pda = Math.max(0, NB - (b1 - target));
+    const paid = Math.min(pda, prinColl + Math.max(es, 0));
+    const used = Math.max(0, paid - prinColl);
+    const release = Math.max(0, es - used);
+    leak += release * Math.max(0, (LEAK_K - t) / (LEAK_K - 1));
+    NB -= paid;
+  }
+  return leak;
+}
+// Derive WALs and the leakage haircut from structure inputs. st: { wac, haircut, fee, warm, season, absExp, absStress, rec, lossYr1Share, oc0, ocTargetPct, ocFloor }
+function deriveES(st, eL, cof) {
+  const base = { warm: st.warm, wacPool: st.wac, season: st.season, rec: st.rec, lossYr1Share: st.lossYr1Share };
+  const pE = poolPath(Object.assign({ absTotal: st.absExp, cumLossNet: eL }, base));
+  const p0 = poolPath(Object.assign({ volSMM: pE.V, cumLossNet: 0 }, base));
+  const pS = poolPath(Object.assign({ absTotal: st.absStress, cumLossNet: 0 }, base));
+  const wal0 = walFromPath(p0.B), walEL = walFromPath(pE.B), walStress = walFromPath(pS.B);
+  const net = st.wac * (1 - st.haircut) - cof - st.fee;
+  const esS = net * walStress;
+  const lk = leakage12({ warm: st.warm, wacPool: st.wac, season: st.season, absTotal: st.absExp, cumLossNet: eL, rec: st.rec, lossYr1Share: st.lossYr1Share, fee: st.fee, coupon: cof, oc0: st.oc0, ocTargetPct: st.ocTargetPct, ocFloor: st.ocFloor });
+  return { wal0, walEL, walStress, leak: esS > 0 ? Math.min(1, lk / esS) : 0, leakPool: lk };
+}
+
+/* ===== Appendix 2: excess spread benefit for US/Canada auto loans =====
+   es: { wac, haircut, fee, walStress, wal0, walEL, leak }  (all fractions except WALs in years)
+   hardCE: subordination + OC + reserve below the class (fraction of original pool); eL: pool expected loss; cof: cost of funds as fraction of original pool */
+function excessSpreadFor(hardCE, es, eL, cof) {
+  // Net carry can be negative when the stressed yield is below coupons plus fees; negative carry reduces enhancement.
+  const net = es.wac * (1 - es.haircut) - cof - es.fee;
+  const ESs = net * es.walStress;
+  const a = net * es.wal0, esEL = net * es.walEL;
+  const b = eL > 0 ? Math.max(0, (a - esEL) / eL) : 0;
+  const BL = (hardCE + a) / (1 + b);
+  const ESBE = BL - hardCE;
+  const m = Math.min(ESs, ESBE);
+  return m > 0 ? m * (1 - (es.leak || 0)) : m;
+}
+
+function evaluate(p) {
+  let median;
+  if (p.mode === 'mean') median = meanToMedian(p.pe, p.aaaLevel, p.spread, p.target);
+  else median = p.median;
+  const mu = Math.log(median);
+  const sigma = calibrateSigma(mu, p.aaaLevel, p.spread, p.target);
+  const mean = Math.exp(mu + sigma * sigma / 2);
+  const totSize = p.classes.reduce((s, c) => s + c.size, 0);
+  const cof = totSize > 0 ? p.classes.reduce((s, c) => s + c.size * c.rate, 0) / totSize : 0; // weighted-average security coupon, as in Moody's worked example
+  let esUse = p.es || null, esDerived = null;
+  if (esUse && esUse.warm != null) { esDerived = deriveES(esUse, mean, cof); esUse = Object.assign({}, esUse, esDerived); }
+  const calc = (size, below, spec, rate, life) => {
+    const valid = size > Math.max(0, spec) && spec >= -below;
+    if (!valid) return { valid: false };
+    const sp = esUse ? excessSpreadFor(below + spec, esUse, mean, cof) : p.spread;
+    const EL = trancheEL(below, size, spec, sp, mu, sigma, mean);
+    const PD = tranchePD(below, spec, sp, mu, sigma);
+    const bps = p.uniformIRR ? irrReductionBps(size, 0.075, 2, EL) : irrReductionBps(size, rate, life, EL);
+    return { valid: true, sp, EL, PD, bps };
+  };
+  const mk = (name, size, below, spec, r) => ({
+    name, size, enhancement: below, spread: r.valid ? r.sp : 0, attach: r.valid ? r.sp + Math.min(below + spec, 1) : null,
+    detach: r.valid ? r.sp + Math.min(below + size, 1) : null,
+    EL: r.valid ? r.EL : null, PD: r.valid ? r.PD : null, severity: r.valid && r.PD > 0 ? r.EL / r.PD : 0, bps: r.valid ? r.bps : null,
+    fine: r.valid && r.bps != null ? fineRating(r.bps) : '—', coarse: r.valid && r.bps != null ? coarseRating(r.bps) : '—'
+  });
+  const rows = p.classes.map((c, i) => {
+    let below = p.extEnh + (c.adj || 0);
+    for (let j = i + 1; j < p.classes.length; j++) below += p.classes[j].size;
+    const spec = c.spec || 0;
+    return mk(c.name, c.size, below, spec, calc(c.size, below, spec, c.rate, c.life));
+  });
+  // Combined A: all classes whose name starts with "A" (as in the workbook); needs at least two
+  let combined = null;
+  const aIdx = p.classes.map((c, i) => (/^a/i.test(String(c.name).trim()) ? i : -1)).filter((i) => i >= 0);
+  if (aIdx.length >= 2) {
+    const aCls = aIdx.map((i) => p.classes[i]);
+    const size = aCls.reduce((s, c) => s + c.size, 0);
+    const nonA = p.classes.reduce((s, c, i) => s + (aIdx.includes(i) ? 0 : c.size), 0);
+    const below = nonA + p.extEnh + (p.combAdj || 0);
+    const rate = aCls.reduce((s, c) => s + c.rate * c.size, 0) / size;
+    const life = aCls.reduce((s, c) => s + c.life * c.size, 0) / size;
+    combined = mk('Combined A', size, below, 0, calc(size, below, 0, rate, life));
+  }
+  return { median, mu, sigma, mean, rows, combined, esDerived };
+}
+
+if (typeof module !== 'undefined') module.exports = { poolPath, walFromPath, leakage12, deriveES, aaaFromExhibit5, excessSpreadFor, normCDF, evaluate, calibrateSigma, meanToMedian, trancheEL, tranchePD, irrReductionBps, coarseRating, fineRating, COARSE };
+
+/* ===== Pro cash flow engine: monthly pool + waterfall, run over a grid of pool-loss scenarios ===== */
+// P: { T, amort[1..T] (fraction of original, sum~1), smm[1..T]|null, yld[1..T] (annual), fee, defTiming[1..T], recLag,
+//      notes:[{name,size,rate}] senior->junior, reserve:{upfront,pctPool,floor,amortize}, oc:{mode:'target'|'sweep',targetPct,floor},
+//      prinMode:'seq'|'prorata', prinCoversInt:true, triggers:[{id,on,type:'cnl',steps:[{from,to,max}],effects:[...]},...] }
+function cfSimulate(P, gross, rec, wantTrace) {
+  const T = P.T, n = P.notes.length;
+  const NB = P.notes.map((x) => x.size), NB0 = NB.slice(), unpaid = new Array(n).fill(0);
+  let B = 1, S = 1, R = P.reserve.upfront, cnlGross = 0, recSum = 0;
+  const recQ = new Array(T + P.recLag + 2).fill(0);
+  const cf = P.notes.map(() => new Array(T + 1).fill(0)), prin = P.notes.map(() => new Array(T + 1).fill(0));
+  const intShort = new Array(n).fill(false);
+  const flags = { turbo: false, lock: false, ocUp: false, seq: false }, trig = {};
+  const tr = wantTrace ? { pool: [1], notes: [NB.slice()], reserve: [R], oc: [], cnl: [0], es: [], rel: [], flags: [] } : null;
+  for (let t = 1; t <= T; t++) {
+    const Bp = B; if (Bp <= 1e-12 && NB.every((x) => x <= 1e-12)) { if (tr) { tr.pool.push(0); tr.notes.push(NB.slice()); tr.reserve.push(R); tr.es.push(0); tr.rel.push(0); tr.cnl.push(cnlGross - recSum); tr.flags.push(''); } continue; }
+    const tim = P.defTiming[t] || 0; const D = Math.min(Bp, gross * tim);
+    const perf = Bp - D, Sp = S;
+    const sched = Sp > 1e-12 ? Math.min(perf, (P.amort[t] || 0) * perf / Sp) : perf;
+    S = Math.max(0, Sp - (P.amort[t] || 0));
+    const pp = P.smm ? Math.max(0, Math.min(perf - sched, (P.smm[t] || 0) * (perf - sched))) : 0;
+    B = perf - sched - pp;
+    cnlGross += D; recQ[t + P.recLag] += rec * D;
+    const recov = recQ[t]; recSum += recov;
+    let AIF = perf * (P.yld[t] || 0) / 12, APF = sched + pp + recov;
+    // reserve release / target
+    const rt = P.reserve.amortize ? Math.max(P.reserve.floor, P.reserve.pctPool * B) : P.reserve.upfront;
+    const rTarget = flags.lock ? Math.max(rt, R) : rt;
+    if (R > rTarget) { AIF += R - rTarget; R = rTarget; }
+    // fees
+    let due = P.fee / 12 * Bp, pay = Math.min(due, AIF); AIF -= pay; due -= pay;
+    if (due > 1e-15) { const fr = Math.min(due, R); R -= fr; due -= fr; if (due > 1e-15 && P.prinCoversInt) { const fp = Math.min(due, APF); APF -= fp; due -= fp; } }
+    // note interest, senior -> junior
+    for (let i = 0; i < n; i++) {
+      let need = unpaid[i] + NB[i] * P.notes[i].rate / 12, paid = Math.min(need, AIF); AIF -= paid; let rem = need - paid;
+      if (rem > 1e-15) { const fr = Math.min(rem, R); R -= fr; paid += fr; rem -= fr; }
+      if (rem > 1e-15 && P.prinCoversInt) { const fp = Math.min(rem, APF); APF -= fp; paid += fp; rem -= fp; }
+      unpaid[i] = rem; if (rem > 1e-12) intShort[i] = true; cf[i][t] += paid;
+    }
+    // reserve replenishment
+    if (R < rt) { const add = Math.min(AIF, rt - R); R += add; AIF -= add; }
+    // principal
+    const sumNB = NB.reduce((a, b) => a + b, 0);
+    const ocMode = flags.turbo ? 'sweep' : P.oc.mode;
+    const ocT = flags.ocUp ? Math.max(P.oc.trigTargetPct * B, P.oc.floor) : Math.max(P.oc.targetPct * B, P.oc.floor);
+    const pda = ocMode === 'sweep' ? sumNB : Math.max(0, sumNB - Math.max(0, B - ocT));
+    const avail = APF + AIF, payP = Math.min(pda, avail);
+    const fromAPF = Math.min(payP, APF); APF -= fromAPF; AIF -= (payP - fromAPF);
+    let left = payP; const seq = P.prinMode === 'seq' || flags.seq;
+    if (seq) { for (let i = 0; i < n && left > 1e-15; i++) { const x = Math.min(NB[i], left); NB[i] -= x; left -= x; prin[i][t] += x; cf[i][t] += x; } }
+    else { const tot = NB.reduce((a, b) => a + b, 0); if (tot > 0) { for (let i = 0; i < n; i++) { const x = Math.min(NB[i], payP * NB[i] / tot); NB[i] -= x; prin[i][t] += x; cf[i][t] += x; } } }
+    // triggers (evaluated at end of period, uncurable)
+    const cnlNet = (cnlGross - recSum) ;
+    for (const g of P.triggers || []) {
+      if (!g.on || trig[g.id]) continue; const st = (g.steps || []).find((s) => t >= s.from && t <= s.to);
+      let hit = false;
+      if (g.type === 'cnl' && st && cnlNet > st.max + 1e-12) hit = true;
+      if (g.type === 'oc' && B > 0 && (B - NB.reduce((a, b) => a + b, 0)) / B < g.min) hit = true;
+      if (g.type === 'reserve' && R < g.min * (P.reserve.upfront) - 1e-12) hit = true;
+      if (hit) { trig[g.id] = t; (g.effects || []).forEach((ef) => { flags[ef] = true; }); }
+    }
+    if (tr) { tr.pool.push(B); tr.notes.push(NB.slice()); tr.reserve.push(R); tr.es.push(AIF + 0); tr.rel.push(Math.max(0, AIF) + Math.max(0, APF)); tr.cnl.push(cnlNet); tr.flags.push(Object.keys(trig).join(',')); }
+  }
+  // tranche outcomes
+  const out = P.notes.map((nt, i) => {
+    const r = nt.rate / 12; let pv = 0, pw = 0, pt = 0;
+    for (let t = 1; t <= T; t++) { pv += cf[i][t] / Math.pow(1 + r, t); pw += prin[i][t] * t; pt += prin[i][t]; }
+    const pLoss = NB[i]; const wal = pt > 1e-12 ? pw / pt / 12 : T / 12;
+    const ell = Math.max(0, 1 - pv / NB0[i]);
+    return { ell, wal, def: ell > 1e-9 || pLoss > 1e-9 || intShort[i], pLoss: pLoss / NB0[i] };
+  });
+  return { out, tr, trig, flags };
+}
+// scenario grid from a lognormal pool-loss distribution (net loss as fraction of original pool)
+// Derive WALs and the first-year leakage haircut from the user's own pool vectors and structure (feeds the Multi-Class lens)
+function cfDeriveES(P, eL, rec, cof, esCfg) {
+  const area = (tr) => { let a = 0; for (let t = 0; t < tr.pool.length - 1; t++) a += tr.pool[t]; return a / 12; };
+  const noLoss = Object.assign({}, P, { triggers: [] });
+  const w0 = area(cfSimulate(noLoss, 0, rec, true).tr);
+  const run = cfSimulate(P, eL / (1 - rec), rec, true), wEL = area(run.tr);
+  const stressed = Object.assign({}, noLoss, { smm: P.smmStress || P.smm });
+  const wS = area(cfSimulate(stressed, 0, rec, true).tr);
+  const K = 13.27; let lk = 0; for (let t = 1; t <= Math.min(12, run.tr.rel.length); t++) lk += run.tr.rel[t - 1] * Math.max(0, (K - t) / (K - 1));
+  // only count spread (interest-side) releases: subtract scheduled principal released (zero when notes exist), keep as is
+  const net = esCfg.wac * (1 - esCfg.haircut) - cof - esCfg.fee, esS = net * wS;
+  return { wal0: w0, walEL: wEL, walStress: wS, leak: esS > 0 ? Math.min(1, lk / esS) : 0, leakPool: lk, net, run };
+}
+
+
+/* ================= SHADOWLINE APP ================= */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pct = (x, d = 2) => (x * 100).toFixed(d) + '%';
+const famOf = (r) => { const i = ratingIndex(r); return i <= 3 ? 'f-aa' : i <= 6 ? 'f-a' : i <= 9 ? 'f-baa' : 'f-ba'; };
+const famCol = (r) => { const f = famOf(r); return f === 'f-aa' ? 'var(--a-aa)' : f === 'f-a' ? 'var(--a-a)' : f === 'f-baa' ? 'var(--a-baa)' : 'var(--a-ba)'; };
+const N17 = COARSE.map((c) => c[0]);
+const PAL = ['#38BDF8', '#818CF8', '#C084FC', '#F472B6', '#FB923C', '#FACC15', '#4ADE80', '#2DD4BF'];
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const get = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+const setp = (o, p, v) => { const ks = p.split('.'), l = ks.pop(); ks.reduce((a, k) => a[k], o)[l] = v; };
+function sci(x) { if (x == null) return '—'; if (x === 0) return '0'; if (x < 1e-3 || x >= 1e4) return x.toExponential(2); return x.toPrecision(3); }
+const bpsFmt = (x) => x == null ? '—' : (x < 0.001 ? '<0.001' : x < 10 ? x.toFixed(3) : x.toFixed(1));
+
+/* ---------------- presets ---------------- */
+const FX = (a, b, c, d) => ({ turbo: a, lock: b, seq: c, ocUp: d });
+const PRESETS = {
+  prime: { amortSrc: 'gen', warm: 60, season: 6, amortText: '', normalize: true, abs: 1.0, absStress: 2.0, wac: 9.5, haircut: 2.5, fee: 1.0, yieldText: '',
+    pe: 1.5, peKind: 'mean', aaaMode: 'auto', aaaManual: 9, rec: 45, lag: 0, timingSrc: 'front', loss1: 25, timingText: '',
+    classes: [{ name: 'A', size: 90, rate: 5.0 }, { name: 'B', size: 4, rate: 5.6 }, { name: 'C', size: 3, rate: 6.2 }],
+    reserve: 0.5, reserveAmort: false, reservePct: 1.0, reserveFloor: 0.25, ocMode: 'target', ocTarget: 0, ocFloor: '', prinMode: 'seq', prinCoversInt: true,
+    trig: { cnl: { on: true, steps: [{ from: 1, to: 12, max: 0.8 }, { from: 13, to: 24, max: 1.6 }, { from: 25, to: 60, max: 2.2 }], fx: FX(true, true, true, false), ocUp: 10 },
+      oc: { on: false, min: 1, fx: FX(true, false, true, false) }, res: { on: false, min: 50, fx: FX(true, false, true, false) } },
+    basis: 'conv', density: '0.15' }
+};
+const CNL_TEMPLATES = { prime: [{ from: 1, to: 12, max: 0.8 }, { from: 13, to: 24, max: 1.6 }, { from: 25, to: 60, max: 2.2 }] };
+let state = clone(PRESETS.prime); state.lastInput = 'assets'; state.sel = -1; state.scen = null; state.dial = 100; state.chart = 'bal'; state.page = 'assets';
+
+/* ---------------- vectors ---------------- */
+const parseVec = (t) => (t || '').split(/[\s,;]+/).map((s) => parseFloat(String(s).replace('%', ''))).filter((x) => !isNaN(x));
+function levelAmort(W, wac, T) { const r = wac / 12, S = (t) => (r > 0 ? (1 - Math.pow(1 + r, -(W - t))) / (1 - Math.pow(1 + r, -W)) : (W - t) / W); const a = [0]; for (let t = 1; t <= T; t++) a.push(t <= W ? Math.max(0, S(t - 1) - S(t)) : 0); return a; }
+function timingVec(st, T) {
+  const v = new Array(T + 1).fill(0), src = st.timingSrc;
+  if (src === 'even24') { for (let t = 1; t <= Math.min(24, T); t++) v[t] = 1 / 24; }
+  else if (src === 'scurve') { let s = 0; for (let t = 1; t <= Math.min(36, T); t++) { v[t] = t <= 10 ? t / 10 : (36 - t) / 26; s += v[t]; } for (let t = 1; t <= T; t++) v[t] /= s; }
+  else if (src === 'paste') { const p = parseVec(st.timingText).map((x) => x / 100); const s = p.reduce((a, b) => a + b, 0) || 1; for (let t = 1; t <= Math.min(p.length, T); t++) v[t] = p[t - 1] / s; }
+  else { const y1 = Math.min(1, Math.max(0, st.loss1 / 100)), last = Math.min(36, T); for (let t = 1; t <= 12; t++) v[t] = y1 / 12; for (let t = 13; t <= last; t++) v[t] = (1 - y1) / Math.max(1, last - 12); }
+  return v;
+}
+function aaaFor(pe, manualPct) {
+  if (manualPct != null) return { aaa: manualPct / 100, source: 'your input' };
+  const ex = aaaFromExhibit5(pe, 'median'); let aaa, src;
+  if (ex != null) { aaa = ex; src = "Moody's Exhibit 5 curve"; } else { aaa = pe * 4.2; src = '4.2 × expected loss'; }
+  const f = Math.max(aaa, 0.025, 2 * pe); if (f > aaa + 1e-12) src += ' (raised to floor)';
+  return { aaa: f, source: src };
+}
+
+/* ---------------- inputs -> model ---------------- */
+function prep(st, opt) {
+  opt = opt || {}; const peMult = opt.peMult == null ? 1 : opt.peMult, aaaMult = opt.aaaMult == null ? 1 : opt.aaaMult, extra = (opt.extra || 0) / 100;
+  const msgs = [];
+  const classes = st.classes.map((c) => ({ name: c.name || '?', size: c.size / 100, rate: c.rate / 100, life: 2 }));
+  if (!classes.length) return { err: 'Add at least one class.' };
+  for (const c of classes) { if (!(c.size > 0)) return { err: 'Class ' + c.name + ': size must be above 0%.' }; if (!(c.rate > 0)) return { err: 'Class ' + c.name + ': the coupon must be above 0%.' }; }
+  const sumN = classes.reduce((s, c) => s + c.size, 0), oc0 = 1 - sumN;
+  if (oc0 < -0.0005) return { err: 'Note sizes total ' + (sumN * 100).toFixed(1) + '% of the pool and cannot exceed 100%.' };
+  const oc0c = Math.max(0, oc0);
+  // assets
+  let T, amort;
+  if (st.amortSrc === 'paste') {
+    let v = parseVec(st.amortText).map((x) => x / 100); if (v.length < 3) return { err: 'Enter at least three months of the amortization vector, or generate it from loan terms.' };
+    const s = v.reduce((a, b) => a + b, 0); if (st.normalize) v = v.map((x) => x / s); else if (Math.abs(s - 1) > 0.01) msgs.push(['warn', 'The amortization vector totals ' + (s * 100).toFixed(1) + '% rather than 100%.']);
+    T = Math.min(240, v.length + 18); amort = [0].concat(v); while (amort.length <= T) amort.push(0);
+  } else { const W = Math.round(st.warm); if (!(W >= 12 && W <= 240)) return { err: 'The remaining term must be between 12 and 240 months.' }; T = Math.min(240, W + 18); amort = levelAmort(W, st.wac / 100, T); }
+  if (!(st.wac > 0)) return { err: 'Enter the collateral yield (WAC).' };
+  const hc = st.haircut / 100; if (!(hc >= 0 && hc < 1)) return { err: 'Yield haircut must be between 0% and 100%.' };
+  const yv = parseVec(st.yieldText), yld = [0];
+  for (let t = 1; t <= T; t++) yld.push((yv.length ? yv[Math.min(t, yv.length) - 1] : st.wac) / 100 * (1 - hc));
+  if (!(st.rec >= 0 && st.rec < 95)) return { err: 'Recovery rate must be between 0% and 95%.' };
+  const rec = st.rec / 100, lag = Math.max(0, Math.round(st.lag));
+  const smm = [0], smmS = [0]; for (let t = 1; t <= T; t++) { smm.push(st.abs > 0 ? absSMM(st.abs / 100, st.season + t) : 0); smmS.push(st.absStress > 0 ? absSMM(st.absStress / 100, st.season + t) : 0); }
+  const pe0 = st.pe / 100 * peMult; if (!(pe0 > 0)) return { err: 'Enter an expected loss above 0%.' };
+  const pe = Math.max(pe0, 0.0025); if (pe0 < 0.0025) msgs.push(['info', 'Expected loss is below the 0.25% floor for US auto loans; the floor has been applied.']);
+  const ar = aaaFor(pe, st.aaaMode === 'manual' ? st.aaaManual : null); const aaa = ar.aaa * aaaMult;
+  if (!(aaa > pe)) return { err: 'The Aaa-level loss must be above the expected loss.' };
+  if (!(aaa < 1)) return { err: 'The Aaa-level loss must be below 100%.' };
+  // triggers
+  const T_ = st.trig, fxl = (f) => Object.keys(f).filter((k) => f[k]);
+  const triggers = [
+    { id: 'cnl', on: T_.cnl.on, type: 'cnl', steps: T_.cnl.steps.map((s) => ({ from: s.from, to: s.to, max: s.max / 100 })), effects: fxl(T_.cnl.fx) },
+    { id: 'oc', on: T_.oc.on, type: 'oc', min: T_.oc.min / 100, effects: fxl(T_.oc.fx) },
+    { id: 'res', on: T_.res.on, type: 'reserve', min: T_.res.min / 100, effects: fxl(T_.res.fx) }];
+  const ocFloor = st.ocFloor === '' || st.ocFloor == null || isNaN(parseFloat(st.ocFloor)) ? oc0c : parseFloat(st.ocFloor) / 100;
+  const P = { T, amort, smm, smmStress: smmS, yld, fee: st.fee / 100, defTiming: timingVec(st, T), recLag: lag,
+    notes: classes.map((c) => ({ name: c.name, size: c.size, rate: c.rate })),
+    reserve: { upfront: st.reserve / 100, pctPool: st.reservePct / 100, floor: st.reserveFloor / 100, amortize: !!st.reserveAmort },
+    oc: { mode: st.ocMode, targetPct: st.ocTarget / 100, floor: ocFloor, trigTargetPct: T_.cnl.ocUp / 100 },
+    prinMode: st.prinMode, prinCoversInt: !!st.prinCoversInt, triggers };
+  // loss distribution
+  let mu, sigma, eL;
+  if (st.peKind === 'median') { mu = Math.log(pe); sigma = calibrateSigma(mu, aaa, 0, 0.06); eL = Math.exp(mu + sigma * sigma / 2); }
+  else { mu = Math.log(meanToMedian(pe, aaa, 0, 0.06)); sigma = calibrateSigma(mu, aaa, 0, 0.06); eL = pe; }
+  const cof = classes.reduce((s, c) => s + c.size * c.rate, 0) / sumN;
+  return { st, P, classes, oc0: oc0c, ext: oc0c + st.reserve / 100 + extra, aaa, aaaSource: ar.source, mu, sigma, eL, rec, cof, msgs, sumN };
+}
+function mcLens(pp, lives) {
+  const d = cfDeriveES(pp.P, pp.eL, pp.rec, pp.cof, { wac: pp.st.wac / 100, haircut: pp.st.haircut / 100, fee: pp.st.fee / 100 });
+  const classes = pp.classes.map((c, i) => Object.assign({}, c, { life: lives ? Math.max(1, lives[i]) : 2 }));
+  const res = evaluate({ mode: 'median', median: Math.exp(pp.mu), aaaLevel: pp.aaa, spread: 0, extEnh: pp.ext, target: 0.06, uniformIRR: true, classes,
+    es: { wac: pp.st.wac / 100, haircut: pp.st.haircut / 100, fee: pp.st.fee / 100, wal0: d.wal0, walEL: d.walEL, walStress: d.walStress, leak: d.leak } });
+  return { res, d };
+}
+function computeAll(st, opt) {
+  const pp = prep(st, opt); if (pp.err) return pp;
+  try {
+    const mc = mcLens(pp, null);
+    return { pp, mc: mc.res, d: mc.d };
+  } catch (e) { return { err: 'Calculation failed: ' + e.message }; }
+}
+function simScenario(pp, Lnet) { return cfSimulate(pp.P, Lnet / (1 - pp.rec), pp.rec, true); }
+
+/* ---------------- render ---------------- */
+let last = null, timer = null, moverTimer = null;
+function range(i, base, corners) { let lo = ratingIndex(base.rows[i].coarse), hi = lo; corners.forEach((r) => { const k = ratingIndex(r.rows[i].coarse); lo = Math.min(lo, k); hi = Math.max(hi, k); }); return { lo, hi }; }
+const rname = (k) => COARSE[Math.max(0, Math.min(16, k))][0];
+function recalc() {
+  const opt = { peMult: state.dial / 100 };
+  const r = computeAll(state, opt);
+  if (r.err) { $('errBox').innerHTML = '<div class="msg err">' + esc(r.err) + '</div>'; last = null; return; }
+  const pp = r.pp; $('errBox').innerHTML = pp.msgs.map(([t, m]) => '<div class="msg ' + t + '">' + esc(m) + '</div>').join('');
+  const corners = []; for (const dp of [0.85, 1.15]) for (const da of [0.9, 1.1]) { const q = prep(state, { peMult: opt.peMult * dp, aaaMult: da }); if (!q.err) { try { corners.push(mcLens(q, null).res); } catch (e) {} } }
+  last = { r, pp, corners };
+  const maxL = Math.min(1, pp.aaa * 1.4); $('scen').max = (maxL * 100).toFixed(1);
+  if (state.scen == null || state.scen > maxL * 100) state.scen = +(Math.min(maxL, pp.eL) * 100).toFixed(1);
+  $('scen').value = state.scen;
+  $('aaaHint').textContent = state.aaaMode === 'auto' ? 'Currently ' + pct(pp.aaa, 1) + ' (' + pp.aaaSource + ').' : 'User-specified value in use.';
+  if (state.sel < 0 || state.sel >= pp.classes.length) state.sel = weakest();
+  renderHeadline(); renderRibbon(); renderCards(); renderScenario(); renderTable(); renderPreviews(); renderCapLine();
+  scheduleMovers(); scheduleTarget(); renderCE(); scheduleDrivers();
+}
+const weakest = () => { let w = 0, wi = -1; last.r.mc.rows.forEach((x, i) => { const k = ratingIndex(x.coarse); if (k >= wi) { wi = k; w = i; } }); return w; };
+function renderHeadline() {
+  const { r, corners } = last, rows = r.mc.rows, w = weakest(), top = rows[0], wr = rows[w];
+  const rg = range(w, r.mc, corners);
+  let h = 'The senior class, <b>Class ' + esc(top.name) + '</b>, is indicated at <b>' + esc(top.coarse) + '</b>.';
+  if (w !== 0) h += ' The most exposed class, <b>Class ' + esc(wr.name) + '</b>, is indicated at <b>' + esc(wr.coarse) + '</b>' + (rg.lo !== rg.hi ? ' (plausible range ' + rname(rg.lo) + ' to ' + rname(rg.hi) + ')' : '') + '.';
+  $('headline').innerHTML = h;
+  const bs = [];
+  const ts = trigSummary(); if (ts) bs.push(['', ts]);
+  bs.push(['', 'Aaa-level loss ' + pct(last.pp.aaa, 1)]);
+  $('badges').innerHTML = bs.map(([c, t]) => '<span class="badge ' + c + '">' + esc(t) + '</span>').join('');
+}
+function trigSummary() { const t = state.trig, on = ['cnl', 'oc', 'res'].filter((k) => t[k].on).length; return on ? on + ' trigger' + (on > 1 ? 's' : '') + ' in effect' : ''; }
+function renderRibbon() {
+  const { r, corners } = last, rows = r.mc.rows; const ex = $('ribbon').children.length === rows.length;
+  if (!ex) $('ribbon').innerHTML = rows.map((x, i) => '<div class="rrow"><div class="rn">' + esc(x.name) + '</div><div class="scale"><div class="track"></div><div class="rg" data-i="' + i + '"></div><div class="dot" data-i="' + i + '"></div></div></div>').join('');
+  const L = (k) => ((k + 0.5) / 17 * 100);
+  rows.forEach((x, i) => {
+    const rw = $('ribbon').children[i]; rw.querySelector('.rn').textContent = x.name;
+    const rg = range(i, r.mc, corners), k = ratingIndex(x.coarse), col = famCol(x.coarse);
+    const dot = rw.querySelector('.dot'), bar = rw.querySelector('.rg');
+    dot.style.left = L(k) + '%'; dot.style.setProperty('--c', col); dot.title = x.name + ': ' + x.coarse;
+    bar.style.left = L(rg.lo) - 1.5 + '%'; bar.style.width = (L(rg.hi) - L(rg.lo) + 3) + '%';
+  });
+  $('ticks').innerHTML = [[0, 'Aaa'], [3, 'Aa3'], [6, 'A3'], [9, 'Baa3'], [12, 'Ba3'], [15, 'B3']].map(([k, t]) => '<span style="left:' + L(k) + '%">' + t + '</span>').join('');
+}
+function renderCards() {
+  const { r, corners, pp } = last, rows = r.mc.rows;
+  $('cards').innerHTML = rows.map((x, i) => {
+    const rg = range(i, r.mc, corners);
+    return '<button type="button" class="tc ' + famOf(x.coarse) + '" data-i="' + i + '" aria-pressed="' + (i === state.sel) + '"><div class="cl">' + esc(x.name) + '</div>' +
+      '<div><div class="nm">Class ' + esc(x.name) + ' · ' + pct(x.size, 1) + '</div><div class="ds">Enhancement ' + pct(x.enhancement, 1) + (x.spread > 0.0005 ? ' + ' + pct(x.spread, 1) + ' excess spread' : x.spread < -0.0005 ? ' − ' + pct(-x.spread, 1) + ' negative carry' : '') + '</div></div>' +
+      '<div class="rt"><div class="big">' + esc(x.coarse) + '</div><div class="sm">' + (rg.lo === rg.hi ? esc(x.fine) : esc(rname(rg.lo) + ' to ' + rname(rg.hi))) + '</div></div></button>';
+  }).join('');
+  buildTower();
+}
+function buildTower() {
+  const { r, pp } = last, rows = r.mc.rows, n = rows.length, col = $('towerCol');
+  const layers = [{ nm: 'Reserve', sz: pp.st.reserve / 100, cash: true }, { nm: 'OC', sz: pp.oc0, cash: true }];
+  for (let i = n - 1; i >= 0; i--) layers.push({ nm: rows[i].name, sz: rows[i].size, i });
+  const H = 384, minH = 22, gap = 3, tot = layers.reduce((s, l) => s + Math.max(l.sz, 0.0005), 0), avail = H - minH * layers.length - gap * (layers.length - 1);
+  layers.forEach((l) => { l.h = minH + Math.max(0, avail) * Math.max(l.sz, 0.0005) / tot; });
+  if (col.children.length !== layers.length) col.innerHTML = layers.map(() => '<div class="layer"><span class="a"></span><span class="b"></span><div class="wipe"></div></div>').join('');
+  layers.forEach((l, j) => {
+    const el = col.children[j]; el.style.flexBasis = l.h + 'px'; el.classList.toggle('cash', !!l.cash);
+    if (!l.cash) el.style.setProperty('--c', famCol(rows[l.i].coarse));
+    el.querySelector('.a').textContent = l.nm; el.querySelector('.b').textContent = (l.sz * 100).toFixed(l.sz < 0.1 ? 2 : 1) + '%';
+  });
+  last.layers = layers;
+}
+function renderScenario() {
+  const { r, pp } = last, L = state.scen / 100, sim = simScenario(pp, L); last.sim = sim; const rows = r.mc.rows, n = rows.length;
+  $('scenV').textContent = state.scen.toFixed(1) + '%';
+  // tower wipe + water
+  const layers = last.layers, col = $('towerCol');
+  const minRes = Math.min.apply(null, sim.tr.reserve), upf = pp.st.reserve / 100;
+  const ocWipe = pp.oc0 > 0 ? Math.min(1, Math.max(0, (L - 0) / pp.oc0)) : 0;
+  layers.forEach((l, j) => { let wf = 0; if (l.cash) wf = l.nm === 'Reserve' ? (upf > 0 ? Math.max(0, 1 - minRes / upf) : 0) : ocWipe; else wf = sim.out[l.i].pLoss; col.children[j].querySelector('.wipe').style.height = Math.max(0, Math.min(1, wf)) * 100 + '%'; });
+  let rem = L, off = layers[0].h + 3;
+  for (let j = 1; j < layers.length; j++) { const take = Math.min(rem, Math.max(layers[j].sz, 0.0005)); off += layers[j].h * take / Math.max(layers[j].sz, 0.0005); rem -= take; if (rem <= 1e-12) break; off += 3; }
+  $('water').style.bottom = (8 + Math.min(off, 384)) + 'px'; $('waterLbl').textContent = 'Loss ' + state.scen.toFixed(1) + '%';
+  // narrative
+  const lost = sim.out.map((o, i) => ({ i, p: o.pLoss, e: o.ell })).filter((o) => o.e > 1e-4);
+  const trigs = Object.keys(sim.trig).map((k) => ({ cnl: 'cumulative net loss', oc: 'OC level', res: 'reserve underfunded' }[k] + ' (month ' + sim.trig[k] + ')'));
+  let txt = lost.length ? 'Under this scenario, ' + lost.map((o) => 'Class ' + rows[o.i].name + ' loses ' + (o.e * 100).toFixed(o.e < 0.1 ? 2 : 0) + '% of its value').join(' and ') + '.' : 'Under this scenario, all classes are repaid in full.';
+  if (trigs.length) txt += ' Triggers breached: ' + trigs.join('; ') + '.'; $('scenTxt').textContent = txt;
+  const maxM = sim.tr.pool.findIndex((b, t) => t > 0 && b < 1e-4 && sim.tr.notes[t].every((x) => x < 1e-4));
+  $('kv').innerHTML = [['Net loss realized', pct(sim.tr.cnl[sim.tr.cnl.length - 1], 2)], ['Reserve minimum', pct(minRes, 2)], ['Notes fully repaid', maxM > 0 ? 'month ' + maxM : 'not fully repaid'], ['Excess spread released (year 1)', pct(last.r.d.leakPool, 2)]].map(([a, b]) => '<div><span>' + a + '</span><b>' + b + '</b></div>').join('');
+  $('scenChips').innerHTML = [['Typical', pp.eL * 0.6], ['Expected', pp.eL], ['Severe', pp.aaa * 0.7], ['Aaa-level', pp.aaa]].map(([t, v]) => '<button type="button" class="chip" data-v="' + (v * 100).toFixed(1) + '" aria-pressed="' + (Math.abs(v * 100 - state.scen) < 0.06) + '">' + t + ' ' + (v * 100).toFixed(1) + '%</button>').join('');
+  renderChart();
+}
+/* charts */
+function frame(w, h, xmax, ymax, xt, yt, yf) {
+  const ml = 44, mr = 10, mt = 10, mb = 26, X = (v) => ml + v / xmax * (w - ml - mr), Y = (v) => h - mb - v / ymax * (h - mt - mb); let s = '';
+  for (let i = 0; i <= yt; i++) { const v = ymax * i / yt; s += '<line x1="' + ml + '" x2="' + (w - mr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--edge)"/><text x="' + (ml - 6) + '" y="' + (Y(v) + 3.5) + '" text-anchor="end">' + yf(v) + '</text>'; }
+  for (let i = 0; i <= xt; i++) { const v = xmax * i / xt; s += '<text x="' + X(v) + '" y="' + (h - 8) + '" text-anchor="middle">' + Math.round(v) + '</text>'; }
+  return { s, X, Y, w, h };
+}
+function renderChart() {
+  const { sim, pp, r } = last, tr = sim.tr, n = pp.classes.length; document.querySelectorAll('#chartTabs .chip').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.chart === state.chart)));
+  let end = 12; for (let t = 0; t < tr.pool.length; t++) { if (tr.pool[t] > 5e-4 || tr.notes[t].some((x) => x > 5e-4)) end = t; } end = Math.min(tr.pool.length - 1, Math.max(24, end + 4));
+  const W = 980, H = 300; let svg = '';
+  if (state.chart === 'bal') {
+    const f = frame(W, H, end, 1.05, 6, 5, (v) => (v * 100).toFixed(0) + '%'); svg = f.s;
+    const cum = (t, j) => { let s = 0; for (let k = n - 1; k >= j; k--) s += tr.notes[t][k]; return s; };
+    for (let j = n - 1; j >= 0; j--) { let top = '', bot = ''; for (let t = 0; t <= end; t++) { top += (t ? 'L' : 'M') + f.X(t).toFixed(1) + ',' + f.Y(cum(t, j)).toFixed(1); } for (let t = end; t >= 0; t--) bot += 'L' + f.X(t).toFixed(1) + ',' + f.Y(j === n - 1 ? 0 : cum(t, j + 1)).toFixed(1); svg += '<path d="' + top + bot + 'Z" fill="' + PAL[j % PAL.length] + '" fill-opacity=".62" stroke="' + PAL[j % PAL.length] + '"/>'; }
+    let pl = ''; for (let t = 0; t <= end; t++) pl += (t ? 'L' : 'M') + f.X(t).toFixed(1) + ',' + f.Y(tr.pool[t]).toFixed(1); svg += '<path d="' + pl + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/>';
+    svg += '<text x="' + (W - 12) + '" y="22" text-anchor="end" class="t2">Dashed line: performing pool balance. The gap above the notes is overcollateralization.</text>';
+    svg += legendSvg(pp, W);
+  } else if (state.chart === 'cash') {
+    const rel = tr.rel, mx = Math.max(0.012, Math.max.apply(null, tr.reserve) * 1.15, Math.max.apply(null, rel) * 1.15), f = frame(W, H, end, mx, 6, 4, (v) => (v * 100).toFixed(1) + '%'); svg = f.s;
+    for (let t = 1; t <= end; t++) { const v = rel[t - 1] || 0; if (v > 0) svg += '<rect x="' + (f.X(t) - 2) + '" y="' + f.Y(v) + '" width="4" height="' + (f.Y(0) - f.Y(v)) + '" fill="var(--accent3)" opacity=".75"/>'; }
+    let rl = ''; for (let t = 0; t <= end; t++) rl += (t ? 'L' : 'M') + f.X(t).toFixed(1) + ',' + f.Y(tr.reserve[t]).toFixed(1); svg += '<path d="' + rl + '" fill="none" stroke="var(--accent)" stroke-width="2.4"/>';
+    svg += '<text x="' + (W - 12) + '" y="22" text-anchor="end" class="t2">Line: reserve balance. Bars: monthly cash released to the residual holder.</text>';
+  } else {
+    const trg = pp.P.triggers.find((g) => g.id === 'cnl' && g.on), mxs = trg ? Math.max.apply(null, trg.steps.map((s) => s.max)) : 0, mx = Math.max(0.01, tr.cnl[tr.cnl.length - 1] * 1.2, mxs * 1.15);
+    const f = frame(W, H, end, mx, 6, 4, (v) => (v * 100).toFixed(1) + '%'); svg = f.s;
+    if (trg) { let sp = ''; trg.steps.forEach((s, k) => { const a = Math.min(s.from - 1, end), b = Math.min(s.to, end); sp += (k ? 'L' : 'M') + f.X(a) + ',' + f.Y(s.max) + 'L' + f.X(b) + ',' + f.Y(s.max); }); svg += '<path d="' + sp + '" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="6 4"/><text x="' + (W - 12) + '" y="22" text-anchor="end" class="t2" fill="var(--warn)">Dashed amber: cumulative net loss trigger thresholds</text>'; }
+    let cl = ''; for (let t = 0; t <= end; t++) cl += (t ? 'L' : 'M') + f.X(t).toFixed(1) + ',' + f.Y(tr.cnl[t]).toFixed(1); svg += '<path d="' + cl + '" fill="none" stroke="var(--bad)" stroke-width="2.6"/>';
+    Object.keys(sim.trig).forEach((k) => { const m = sim.trig[k]; svg += '<line x1="' + f.X(m) + '" x2="' + f.X(m) + '" y1="10" y2="' + (H - 26) + '" stroke="var(--bad)" stroke-dasharray="3 3"/><text x="' + (f.X(m) + 4) + '" y="36" class="t2">breach</text>'; });
+  }
+  $('chartBox').innerHTML = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Scenario chart">' + svg + '<text x="' + (W / 2) + '" y="' + (H - 0) + '" text-anchor="middle" style="font-size:9.5px"></text></svg>';
+}
+function legendSvg(pp, W) { let x = 52, s = ''; pp.classes.forEach((c, i) => { s += '<rect x="' + x + '" y="30" width="10" height="10" rx="3" fill="' + PAL[i % PAL.length] + '"/><text x="' + (x + 14) + '" y="39">' + esc(c.name) + '</text>'; x += 40; }); return s; }
+function renderTable() {
+  const { r, pp } = last, rows = r.mc.rows;
+  $('detTable').innerHTML = '<thead><tr><th>Class</th><th>Size</th><th>Enhancement</th><th>Excess spread</th><th>Starts losing at</th><th>Expected loss</th><th>Default prob.</th><th>Yield reduction (bps)</th><th>Rating</th></tr></thead><tbody>' +
+    rows.map((x) => '<tr><td>' + esc(x.name) + '</td><td class="num">' + pct(x.size, 1) + '</td><td class="num">' + pct(x.enhancement, 1) + '</td><td class="num">' + pct(x.spread, 1) + '</td><td class="num">' + (x.attach == null ? '—' : pct(x.attach, 1)) + '</td><td class="num">' + (x.EL == null ? '—' : sci(x.EL * 100) + '%') + '</td><td class="num">' + sci(x.PD) + '</td><td class="num">' + bpsFmt(x.bps) + '</td><td>' + esc(x.fine) + '</td></tr>').join('') + '</tbody>';
+  const d = r.d; $('derivedLine').textContent = 'Median pool loss ' + pct(Math.exp(pp.mu), 2) + ' · expected loss ' + pct(pp.eL, 2) + ' · Aaa-level ' + pct(pp.aaa, 1) + ' · pool life ' + d.wal0.toFixed(1) + ' / ' + d.walEL.toFixed(1) + ' / ' + d.walStress.toFixed(1) + ' yrs (no loss / expected / stressed) · ' + (d.leak * 100).toFixed(0) + '% of excess spread is released in year one · σ ' + pp.sigma.toFixed(3);
+}
+function spark(id, ys, color) { const w = 300, h = 56, n = ys.length, mx = Math.max.apply(null, ys) || 1; let d = ''; ys.forEach((y, i) => { d += (i ? 'L' : 'M') + (i / Math.max(1, n - 1) * w).toFixed(1) + ',' + (h - 4 - y / mx * (h - 10)).toFixed(1); }); $(id).innerHTML = '<defs><linearGradient id="g' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".5"/><stop offset="1" stop-color="' + color + '" stop-opacity="0"/></linearGradient></defs><path d="' + d + 'L' + w + ',' + h + 'L0,' + h + 'Z" fill="url(#g' + id + ')"/><path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="2"/>'; }
+function renderPreviews() {
+  const P = last.pp.P; const bal = [1]; let b = 1; const n = Math.min(P.T, 120); for (let t = 1; t <= n; t++) { b = Math.max(0, b - (P.amort[t] || 0)); bal.push(b); }
+  spark('sparkAmort', bal, '#38BDF8'); spark('sparkTiming', P.defTiming.slice(1, 61), '#FB7185');
+  const tx = parseVec($('amortText').value); if (state.amortSrc === 'paste') { const s = tx.reduce((a, c) => a + c, 0); $('amortInfo').textContent = tx.length ? tx.length + ' months · sums to ' + s.toFixed(2) + '%' : 'Nothing pasted yet.'; }
+}
+function renderCapLine() { const sumN = state.classes.reduce((s, c) => s + c.size, 0); $('capLine').textContent = 'Notes total ' + sumN.toFixed(2) + '% · initial OC ' + (100 - sumN).toFixed(2) + '% · reserve ' + state.reserve + '%'; }
+function scheduleMovers() { clearTimeout(moverTimer); $('movers').textContent = 'Computing sensitivities…'; moverTimer = setTimeout(computeMovers, 280); }
+function mcIdx(i, o) { const q = prep(state, Object.assign({ peMult: state.dial / 100 }, o)); if (q.err) return null; try { return ratingIndex(mcLens(q, null).res.rows[i].coarse); } catch (e) { return null; } }
+function computeMovers() {
+  if (!last) return; const i = state.sel, x = last.r.mc.rows[i]; if (!x) return; const r0 = ratingIndex(x.coarse), lis = [];
+  if (r0 > 0) { let lo = 0, hi = 12; if ((mcIdx(i, { extra: hi }) ?? r0) >= r0) lis.push('Even an additional 12 points of enhancement would not improve the indicated rating by a notch; the stress level is the binding constraint.'); else { for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if ((mcIdx(i, { extra: m }) ?? r0) < r0) hi = m; else lo = m; } lis.push('<b>An additional ' + hi.toFixed(1) + ' points</b> of reserve or overcollateralization would improve the indicated rating by one notch (to ' + rname(r0 - 1) + ' or better).'); } }
+  else lis.push('The class already carries the highest rating; losses begin at ' + pct(x.attach, 1) + ' of pool loss against an Aaa-level loss of ' + pct(last.pp.aaa, 1) + '.');
+  { let lo = 1, hi = 3; const pm = state.dial / 100; if ((mcIdx(i, { peMult: pm * hi }) ?? r0) <= r0) lis.push('Expected loss could triple without lowering the indicated rating.'); else { for (let k = 0; k < 10; k++) { const m = (lo + hi) / 2; if ((mcIdx(i, { peMult: pm * m }) ?? r0) > r0) hi = m; else lo = m; } lis.push('<b>An increase in expected loss of approximately ' + Math.round((hi - 1) * 100) + '%</b> (to ' + pct(state.pe / 100 * pm * hi, 2) + ') would lower the indicated rating by one notch.'); } }
+  $('movers').innerHTML = '<b>Class ' + esc(x.name) + '</b><ul style="margin:6px 0 0;padding-left:18px">' + lis.map((t) => '<li>' + t + '</li>').join('') + '</ul>';
+}
+
+/* ---------------- target rating: enhancement required ----------------
+   Uses the existing loss-curve evaluation (computeAll). Adds the enhancement to a copy of the structure
+   (reserve, or a smaller senior class so that overcollateralization rises), bisects on its size, then re-runs the
+   final structure through the model to confirm the rating. */
+const tgt = { i: 0, rating: 'Aaa', lever: 'reserve', on: false }; let tgtTimer = null;
+function tgtStructure(x) {
+  const s = clone(state);
+  if (tgt.lever === 'reserve') s.reserve = state.reserve + x;
+  else s.classes[0].size = state.classes[0].size - x;
+  return s;
+}
+function tgtRun(x) {
+  const s = tgtStructure(x); if (!(s.classes[0].size > 0)) return null;
+  const r = computeAll(s, { peMult: state.dial / 100 }); return r.err ? null : r;
+}
+const tgtMet = (r, k) => r && ratingIndex(r.mc.rows[tgt.i].coarse) <= ratingIndex(tgt.rating);
+function tgtSolve() {
+  const base = tgtRun(0); if (!base) return { err: 'The current structure could not be evaluated.' };
+  const row0 = base.mc.rows[tgt.i];
+  const res = { base, row0, need: 0, status: 'met' };
+  if (tgtMet(base)) return res;
+  const cap = tgt.lever === 'reserve' ? 30 : Math.min(30, state.classes[0].size - 0.5);
+  if (!(cap > 0)) { res.status = 'infeasible'; res.cap = 0; return res; }
+  const top = tgtRun(cap);
+  if (!tgtMet(top)) { res.status = 'infeasible'; res.cap = cap; res.best = top; return res; }
+  let lo = 0, hi = cap;
+  for (let k = 0; k < 28; k++) { const m = (lo + hi) / 2; if (tgtMet(tgtRun(m))) hi = m; else lo = m; }
+  let x = Math.ceil(hi * 100 - 1e-9) / 100, fin = tgtRun(x), guard = 0;
+  while (!tgtMet(fin) && guard++ < 40 && x < cap) { x = Math.min(cap, +(x + 0.05).toFixed(2)); fin = tgtRun(x); }
+  res.need = x; res.fin = fin; res.status = tgtMet(fin) ? 'solved' : 'unverified';
+  return res;
+}
+function renderTarget() {
+  const cs = $('tgtClass'), rs = $('tgtRating');
+  if (cs.options.length !== state.classes.length || [...cs.options].some((o, j) => o.textContent !== 'Class ' + (state.classes[j].name || '?'))) cs.innerHTML = state.classes.map((c, j) => '<option value="' + j + '">Class ' + esc(c.name || '?') + '</option>').join('');
+  if (!rs.options.length) rs.innerHTML = N17.slice(0, 16).map((n) => '<option>' + n + '</option>').join('');
+  if (tgt.i >= state.classes.length) tgt.i = 0;
+  cs.value = tgt.i; rs.value = tgt.rating; $('tgtLever').value = tgt.lever;
+  const out = $('tgtOut');
+  if (!tgt.on) { out.innerHTML = ''; return; }
+  if (!last) { out.innerHTML = ''; return; }
+  let r; try { r = tgtSolve(); } catch (e) { out.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; return; }
+  if (r.err) { out.innerHTML = '<div class="msg err">' + esc(r.err) + '</div>'; return; }
+  const nm = esc(r.row0.name), lev = tgt.lever === 'reserve' ? 'a reserve account' : 'overcollateralization';
+  const pts = (x) => x.toFixed(2) + '% of the original pool';
+  let head, cls = 'v-good';
+  if (r.status === 'met') head = 'Class ' + nm + ' is already indicated at <b>' + esc(r.row0.coarse) + '</b>, which meets the target of ' + esc(tgt.rating) + '. No additional enhancement is needed.';
+  else if (r.status === 'solved') head = 'Class ' + nm + ' needs an additional <b>' + pts(r.need) + '</b> as ' + lev + ' to reach ' + esc(tgt.rating) + '.';
+  else if (r.status === 'infeasible') { cls = 'v-bad'; head = 'Class ' + nm + ' does not reach ' + esc(tgt.rating) + (r.cap > 0 ? ' even with ' + pts(r.cap) + ' added as ' + lev + (r.best ? ' (it would be ' + esc(r.best.mc.rows[tgt.i].coarse) + ')' : '') : ' with this lever') + '. The Aaa-level loss or the class size is the binding constraint.'; }
+  else { cls = 'v-bad'; head = 'A solution of ' + pts(r.need) + ' did not verify when re-run through the model.'; }
+  let tbl = '';
+  const f = r.fin;
+  if (f) {
+    const nr = f.mc.rows[tgt.i], s2 = tgtStructure(r.need);
+    const ok = tgtMet(f);
+    const x0 = r.base.mc.rows;
+    tbl = '<div class="scroll" style="margin-top:10px"><table><thead><tr><th style="text-align:left">Class ' + nm + '</th><th>Current structure</th><th>Required structure</th></tr></thead><tbody>' +
+      '<tr><td style="text-align:left">Indicated rating</td><td class="num">' + esc(r.row0.coarse) + ' · ' + esc(r.row0.fine) + '</td><td class="num">' + esc(nr.coarse) + ' · ' + esc(nr.fine) + '</td></tr>' +
+      '<tr><td style="text-align:left">Target rating</td><td class="num" colspan="2" style="text-align:right">' + esc(tgt.rating) + '</td></tr>' +
+      '<tr><td style="text-align:left">Additional enhancement added</td><td class="num">—</td><td class="num">+' + pts(r.need) + '</td></tr>' +
+      '<tr><td style="text-align:left">Reserve account</td><td class="num">' + state.reserve.toFixed(2) + '%</td><td class="num">' + s2.reserve.toFixed(2) + '%</td></tr>' +
+      '<tr><td style="text-align:left">Class A size / initial OC</td><td class="num">' + state.classes[0].size.toFixed(2) + '% / ' + pct(r.base.pp.oc0, 2) + '</td><td class="num">' + s2.classes[0].size.toFixed(2) + '% / ' + pct(f.pp.oc0, 2) + '</td></tr>' +
+      '<tr><td style="text-align:left">Hard enhancement for the class</td><td class="num">' + pct(r.row0.enhancement, 2) + '</td><td class="num">' + pct(nr.enhancement, 2) + '</td></tr>' +
+      '<tr><td style="text-align:left">Excess spread credit</td><td class="num">' + pct(r.row0.spread, 2) + '</td><td class="num">' + pct(nr.spread, 2) + '</td></tr>' +
+      '<tr><td style="text-align:left">Yield reduction (bps)</td><td class="num">' + bpsFmt(r.row0.bps) + '</td><td class="num">' + bpsFmt(nr.bps) + '</td></tr>' +
+      '<tr><td style="text-align:left">Verification: structure re-run through the model</td><td class="num">—</td><td class="num ' + (ok ? 'v-good' : 'v-bad') + '">' + (ok ? 'Reaches ' + esc(tgt.rating) + ' or better' : 'Does not reach target') + '</td></tr></tbody></table></div>' +
+      '<div class="scroll" style="margin-top:10px"><table><thead><tr><th style="text-align:left">All classes</th>' + x0.map((x) => '<th>' + esc(x.name) + '</th>').join('') + '</tr></thead><tbody><tr><td style="text-align:left">Current</td>' + x0.map((x) => '<td class="num">' + esc(x.coarse) + '</td>').join('') + '</tr><tr><td style="text-align:left">Required structure</td>' + f.mc.rows.map((x) => '<td class="num">' + esc(x.coarse) + '</td>').join('') + '</tr></tbody></table></div>';
+  }
+  out.innerHTML = '<p style="margin:0;font-size:13.5px;line-height:1.5" class="' + (r.status === 'met' ? '' : cls) + '">' + head + '</p>' + tbl +
+    '<p class="hint" style="margin:8px 0 0">The target is a rating on the coarse scale, so the result is the smallest addition that reaches the target in this model, rounded up to 0.01 points. Added reserve is a cash reserve funded at closing. Added overcollateralization is created by reducing the Class A size by the same amount, which leaves the other notes unchanged. Cash flow timing, triggers and counterparty limits are not part of this calculation.</p>';
+}
+function scheduleTarget() { clearTimeout(tgtTimer); if (!tgt.on) { renderTarget(); return; } tgtTimer = setTimeout(renderTarget, 320); }
+
+/* ---------------- input wiring ---------------- */
+const sched = () => { clearTimeout(timer); timer = setTimeout(recalc, 140); };
+function showGroups() {
+  $('amortGen').hidden = state.amortSrc !== 'gen'; $('amortPaste').hidden = state.amortSrc !== 'paste';
+  document.querySelectorAll('[data-seg="amortSrc"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === state.amortSrc)));
+  $('fAaa').hidden = state.aaaMode !== 'manual'; $('fLoss1').hidden = state.timingSrc !== 'front'; $('fTimingText').hidden = state.timingSrc !== 'paste';
+  $('reserveAmortFields').hidden = !state.reserveAmort; $('ocFields').hidden = state.ocMode !== 'target';
+  $('dial').value = state.dial; $('dialV').textContent = state.dial + '%';
+}
+function syncInputs() {
+  document.querySelectorAll('[data-k]').forEach((el) => { const v = get(state, el.dataset.k); if (el.type === 'checkbox') el.checked = !!v; else el.value = v == null ? '' : v; });
+  renderClasses(); renderSteps(); showGroups();
+}
+function bind() {
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    const h = () => { const t = el.dataset.t; let v; if (t === 'b') v = el.checked; else if (t === 'n') { v = parseFloat(el.value); if (isNaN(v)) v = 0; } else v = el.value; setp(state, el.dataset.k, v); showGroups(); sched(); };
+    el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', h);
+  });
+  document.querySelectorAll('[data-seg]').forEach((b) => b.addEventListener('click', () => { state[b.dataset.seg] = b.dataset.v; showGroups(); sched(); }));
+  $('tgtClass').addEventListener('change', (e) => { tgt.i = +e.target.value; if (tgt.on) renderTarget(); });
+  $('tgtRating').addEventListener('change', (e) => { tgt.rating = e.target.value; if (tgt.on) renderTarget(); });
+  $('tgtLever').addEventListener('change', (e) => { tgt.lever = e.target.value; if (tgt.on) renderTarget(); });
+  $('tgtGo').addEventListener('click', () => { tgt.on = true; renderTarget(); });
+  $('dial').addEventListener('input', (e) => { state.dial = +e.target.value; state.scen = null; showGroups(); sched(); });
+  $('scen').addEventListener('input', (e) => { state.scen = +e.target.value; if (last) renderScenario(); });
+  $('scenChips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; state.scen = +b.dataset.v; $('scen').value = state.scen; renderScenario(); });
+  $('chartTabs').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (!b) return; state.chart = b.dataset.chart; if (last) renderChart(); });
+  $('cards').addEventListener('click', (e) => { const b = e.target.closest('.tc'); if (!b) return; selectClass(+b.dataset.i); });
+  $('loadVec').addEventListener('click', () => { state.amortText = levelAmort(60, state.wac / 100, 60).slice(1).map((x) => (x * 100).toFixed(4)).join('\n'); $('amortText').value = state.amortText; sched(); });
+  $('addClass').addEventListener('click', () => { state.classes.push({ name: String.fromCharCode(65 + (state.classes.length % 26)), size: 1, rate: 7 }); state.sel = -1; renderClasses(); sched(); });
+  $('classBody').addEventListener('input', (e) => { const t = e.target; if (t.dataset.i === undefined) return; const c = state.classes[+t.dataset.i]; if (t.dataset.k === 'name') c.name = t.value; else { const v = parseFloat(t.value); c[t.dataset.k] = isNaN(v) ? 0 : v; } sched(); });
+  $('classBody').addEventListener('click', (e) => { const i = e.target.dataset.rm; if (i === undefined) return; state.classes.splice(+i, 1); state.sel = -1; renderClasses(); sched(); });
+  $('addStep').addEventListener('click', () => { const s = state.trig.cnl.steps, l = s[s.length - 1] || { to: 0, max: 1 }; s.push({ from: l.to + 1, to: l.to + 12, max: l.max * 1.2 }); renderSteps(); sched(); });
+  $('cnlBody').addEventListener('input', (e) => { const t = e.target; if (t.dataset.i === undefined) return; const v = parseFloat(t.value); state.trig.cnl.steps[+t.dataset.i][t.dataset.k] = isNaN(v) ? 0 : v; sched(); });
+  $('cnlBody').addEventListener('click', (e) => { const i = e.target.dataset.rm; if (i === undefined) return; state.trig.cnl.steps.splice(+i, 1); renderSteps(); sched(); });
+  $('tCnlPreset').addEventListener('change', (e) => { const t = CNL_TEMPLATES[e.target.value]; if (t) { state.trig.cnl.steps = clone(t); renderSteps(); sched(); } e.target.value = ''; });
+  $('preset').addEventListener('change', (e) => { loadState(PRESETS[e.target.value]); });
+  document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => nav(b.dataset.nav)));
+  $('btnTheme').addEventListener('click', () => { const cur = document.documentElement.getAttribute('data-theme') || 'dark'; document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark'); if (last) { renderRibbon(); } });
+  $('btnCopy').addEventListener('click', copyReport);
+  $('btnResults').addEventListener('click', () => nav('res'));
+  $('btnEdit').addEventListener('click', () => nav(state.lastInput || 'assets'));
+  $('btnExport').addEventListener('click', () => { const o = clone(state); ['sel', 'scen', 'chart', 'page', 'lastInput'].forEach((k) => delete o[k]); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' })); a.download = 'abs-shadow-rating-deal.json'; a.click(); });
+  $('fileLoad').addEventListener('change', (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => importDeal(f.name, t)); e.target.value = ''; });
+  $('impList').addEventListener('click', (e) => { const b = e.target.closest('button[data-act]'); if (!b) return; const id = b.dataset.id;
+    if (b.dataset.act === 'load') { const d = impDeals.find((x) => x.id === id); if (d) { applyDeal(d.name, d.deal, id, 'Loaded'); } }
+    else if (b.dataset.act === 'del') { impDeals = impDeals.filter((x) => x.id !== id); if (impCur === id) impCur = null; impSave(); renderImpList(); } });
+  $('impClear').addEventListener('click', () => { impDeals = []; impCur = null; impSave(); renderImpList(); });
+  renderImpList(); bindStructuring();
+}
+function loadState(o) { const keep = { page: state.page, chart: state.chart, lastInput: state.lastInput }; state = Object.assign(clone(PRESETS.prime), clone(o)); Object.assign(state, keep); state.sel = -1; state.scen = null; state.dial = 100; syncInputs(); recalc(); }
+function renderClasses() { $('classBody').innerHTML = state.classes.map((c, i) => '<tr><td><input class="nm" type="text" aria-label="Class name" value="' + esc(c.name) + '" data-i="' + i + '" data-k="name"></td><td><input type="number" step="0.05" min="0" aria-label="Size, % of pool" value="' + c.size + '" data-i="' + i + '" data-k="size"></td><td><input type="number" step="0.05" min="0" aria-label="Coupon, %" value="' + c.rate + '" data-i="' + i + '" data-k="rate"></td><td><button class="x" type="button" aria-label="Remove class" data-rm="' + i + '">×</button></td></tr>').join(''); }
+function renderSteps() { $('cnlBody').innerHTML = state.trig.cnl.steps.map((s, i) => '<tr><td><input type="number" step="1" min="1" value="' + s.from + '" data-i="' + i + '" data-k="from"></td><td><input type="number" step="1" min="1" value="' + s.to + '" data-i="' + i + '" data-k="to"></td><td><input type="number" step="0.1" min="0" value="' + s.max + '" data-i="' + i + '" data-k="max"></td><td><button class="x" type="button" aria-label="Remove step" data-rm="' + i + '">×</button></td></tr>').join(''); }
+function nav(p) {
+  state.page = p; document.querySelectorAll('[data-nav]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.nav === p)));
+  const inputs = ['assets', 'notes', 'set']; if (inputs.includes(p)) state.lastInput = p;
+  $('viewBuilder').hidden = !inputs.includes(p); $('viewResults').hidden = p !== 'res'; $('viewVal').hidden = p !== 'val'; $('viewGuide').hidden = p !== 'guide'; $('viewCompare').hidden = p !== 'cmp';
+  inputs.forEach((x) => { $('page-' + x).hidden = x !== p; });
+  $('btnResults').hidden = p === 'res';
+  if (p === 'val' && !$('valAbs').dataset.done) runValidation();
+  if (p === 'cmp') renderCompare();
+  window.scrollTo({ top: 0 });
+}
+function copyReport() {
+  if (!last) return; const { r, pp, corners } = last, L = [];
+  L.push('ABS SHADOW RATING: INDICATIVE SUMMARY');
+  L.push('Expected loss ' + pct(pp.eL, 2) + ' (' + state.peKind + ' input) | Aaa-level loss ' + pct(pp.aaa, 1) + ' (' + pp.aaaSource + ') | WAC ' + state.wac + '% | servicing ' + state.fee + '% | recovery ' + state.rec + '%');
+  L.push('Notes ' + (pp.sumN * 100).toFixed(1) + '% | OC ' + (pp.oc0 * 100).toFixed(1) + '% | reserve ' + state.reserve + '% | amortization: ' + (state.amortSrc === 'paste' ? 'pasted vector' : state.warm + '-month level pay') + ' | triggers: ' + (trigSummary() || 'none')); L.push('');
+  r.mc.rows.forEach((x, i) => { const rg = range(i, r.mc, corners); L.push('Class ' + x.name + ' (' + pct(x.size, 1) + '): ' + x.coarse + ' (' + x.fine + '), range ' + rname(rg.lo) + (rg.lo === rg.hi ? '' : ' to ' + rname(rg.hi))); });
+  L.push(''); L.push('Not modeled: leases and residual value, revolving periods, swaps, delinquency triggers, counterparty constraints.');
+  const text = L.join('\n'), btn = $('btnCopy'), done = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy summary'; }, 1600); };
+  const fb = () => { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'Copy failed'; } document.body.removeChild(ta); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fb); else fb();
+}
+
+/* ---------------- validation ---------------- */
+function runValidation() {
+  // A. Reference checks against Moody's published examples
+  const sizes = [['A1', 27.9499763711399], ['A2', 28.72997571172985], ['A3', 34.44997087605616], ['B', 6.369994614817931]];
+  const smp = evaluate({ mode: 'median', median: 0.0066759336, aaaLevel: 0.09135063722353286, spread: 0, extEnh: 0.058912275201740465, target: 0.06, uniformIRR: true,
+    classes: sizes.map(([name, s]) => ({ name, size: s / 100, rate: 0.075, life: 2 })) });
+  const wex = deriveES({ wac: 0.104, haircut: 0.0375, fee: 0.01, warm: 60, season: 0, absExp: 0.015, absStress: 0.0225, rec: 0.45, lossYr1Share: 0.25, oc0: 0.05, ocTargetPct: 0.085, ocFloor: 0.005 }, 0.05, 0.04);
+  const refRows = [
+    ['Multi-Class workbook sample case: sigma', smp.sigma.toFixed(4), '0.7975'],
+    ['Sample case: class B yield reduction (bps)', smp.rows[3].bps.toFixed(2) + ' (' + smp.rows[3].fine.replace(/[()]/g, '') + ')', '4.10 (strong A1)'],
+    ['Sample case: Combined A yield reduction (bps)', smp.combined.bps.toFixed(4), '0.0202'],
+    ['Methodology example: pool life, no loss / expected / stressed (years)', wex.wal0.toFixed(2) + ' / ' + wex.walEL.toFixed(2) + ' / ' + wex.walStress.toFixed(2), '2.0 / 1.9 / 1.5'],
+    ['Methodology example: first-year excess spread leakage (% of pool)', (wex.leakPool * 100).toFixed(2) + '%', '0.7%']];
+  $('valAbs').innerHTML = '<p class="sub">The engine reproduces the worked examples that Moody\'s publishes: the sample case in the Multi-Class workbook and the excess spread example in the US auto methodology (Appendix 2).</p>' +
+    '<div class="scroll"><table><thead><tr><th>Check</th><th>This model</th><th>Moody\'s reference</th></tr></thead><tbody>' + refRows.map((r) => '<tr><td>' + r[0] + '</td><td class="num">' + r[1] + '</td><td class="num">' + r[2] + '</td></tr>').join('') + '</tbody></table></div>';
+  $('valAbs').dataset.done = '1';
+  // B. real deals
+  const mk = (o) => Object.assign(clone(PRESETS.prime), o, { page: '', trig: { cnl: { on: false, steps: [], fx: FX(0, 0, 0, 0), ocUp: 0 }, oc: { on: false, min: 0, fx: FX(0, 0, 0, 0) }, res: { on: false, min: 0, fx: FX(0, 0, 0, 0) } } });
+  const deals = [
+    { title: 'CarMax 2022-1 (prime)', note: "Moody's: median loss 2.25% and Aaa loss 9.5%. Class sizes and coupons are from Moody's published release. The 7.8% collateral yield is taken from a sibling trust, and the 1% servicing fee is assumed.", actual: ['Aaa', 'Aa2', 'A2', 'Baa2'],
+      st: mk({ warm: 60, season: 6, wac: 7.8, haircut: 2.5, fee: 1.0, pe: 2.25, peKind: 'median', aaaMode: 'manual', aaaManual: 9.5, rec: 45, classes: [{ name: 'A', size: 94.45, rate: 1.2 }, { name: 'B', size: 1.1, rate: 1.95 }, { name: 'C', size: 2.6, rate: 2.2 }, { name: 'D', size: 1.6, rate: 2.47 }], reserve: 0.25, ocTarget: 0, ocFloor: '' }) },
+    { title: 'Exeter 2025-1 (subprime)', note: "Moody's: expected loss 21% and Aaa loss 54%. Class sizes derive from published credit enhancement; the Class B rating was not located. WAC, servicing fee, recovery, and overcollateralization terms are estimates.", actual: ['Aaa', '?', 'Aa3', 'Baa3', 'not rated'],
+      st: mk({ warm: 60, season: 5, wac: 21.5, haircut: 10, fee: 2.5, pe: 21, peKind: 'mean', aaaMode: 'manual', aaaManual: 54, rec: 40, classes: [{ name: 'A', size: 40.1, rate: 4.9 }, { name: 'B', size: 15.7, rate: 5.3 }, { name: 'C', size: 12.7, rate: 5.6 }, { name: 'D', size: 13.7, rate: 6.0 }, { name: 'E', size: 11.4, rate: 7.3 }], reserve: 1.0, ocMode: 'target', ocTarget: 12, ocFloor: '1' }) },
+    { title: 'DRIVE 2024-1 (deep subprime)', note: "Moody's: expected loss 22% and Aaa loss 54%. Coupons, WAC, the D and E classes, and the overcollateralization terms are estimates. The transaction builds overcollateralization aggressively, which the method does not fully capture; it is the principal disagreement.", actual: ['Aaa', 'Aa2', 'Baa3'],
+      st: mk({ warm: 62, season: 5, wac: 20, haircut: 10, fee: 2.5, pe: 22, peKind: 'mean', aaaMode: 'manual', aaaManual: 54, rec: 40, classes: [{ name: 'A', size: 44.65, rate: 5.3 }, { name: 'B', size: 10.05, rate: 5.7 }, { name: 'C', size: 12.2, rate: 6.1 }, { name: 'D', size: 11, rate: 6.8 }, { name: 'E', size: 10, rate: 8.0 }], reserve: 1.0, ocMode: 'target', ocTarget: 42.35, ocFloor: '3.5' }) }];
+  $('valDeals').innerHTML = deals.map((d) => { let out; try { out = computeAll(d.st, {}); } catch (e) { out = { err: e.message }; } if (out.err) return '<div class="glass panel"><h3>' + esc(d.title) + '</h3><p>' + esc(out.err) + '</p></div>';
+    const pp = out.pp, st = d.st, dd = out.d;
+    const idx = (k) => N17.indexOf(k);
+    const off = (k, a) => { const ai = idx(a); return ai < 0 ? null : Math.abs(idx(k) - ai); }; let mxm = 0;
+    // signed difference: positive = this model is more favourable (higher rating) than Moody's
+    const sgn = (k, a) => { const ai = idx(a); return ai < 0 ? null : ai - idx(k); };
+    const fmtS = (n) => n == null ? '—' : (n > 0 ? '+' + n : n < 0 ? '\u2212' + Math.abs(n) : '0');
+    const n = out.mc.rows.length;
+    const rows = out.mc.rows.map((x, i) => { const a = d.actual[i], om = a ? off(x.coarse, a) : null; if (om != null) mxm = Math.max(mxm, om);
+      let sub = 0; for (let j = i + 1; j < n; j++) sub += out.mc.rows[j].size;
+      const hard = x.enhancement, ocRes = Math.max(0, hard - sub);
+      const cl = pp.classes[i];
+      return '<tr><td style="text-align:left">' + esc(x.name) + '</td><td class="num">' + pct(x.size, 2) + '</td><td class="num">' + pct(cl.rate, 2) + '</td><td class="num">' + pct(sub, 2) + '</td><td class="num">' + pct(ocRes, 2) + '</td><td class="num">' + pct(hard, 2) + '</td><td class="num">' + (x.spread >= 0 ? '+' : '\u2212') + pct(Math.abs(x.spread), 2) + '</td>' +
+        '<td>' + esc(a || '—') + '</td><td>' + esc(x.coarse) + '</td><td>' + esc(x.fine) + '</td><td class="num">' + bpsFmt(x.bps) + '</td><td class="num">' + fmtS(sgn(x.coarse, a)) + '</td><td class="num">' + (om == null ? '—' : om) + '</td></tr>'; }).join('');
+    const v = (m) => m === 0 ? ['Matches', 'v-good'] : m <= 2 ? ['Within ' + m, 'v-mid'] : ['Off by up to ' + m, 'v-bad'], pl = (m) => (m === 1 ? ' notch' : ' notches');
+    const kv = (a, b) => '<tr><td style="text-align:left">' + a + '</td><td class="num">' + b + '</td></tr>';
+    const aaaTxt = pct(pp.aaa, 1) + (st.aaaMode === 'manual' ? ' (entered)' : ' (' + pp.aaaSource + ')');
+    const coll = [
+      kv('Expected loss (' + (st.peKind === 'median' ? 'median' : 'mean') + ')', pct(st.pe / 100, 2)),
+      kv('Expected loss used (mean, after floors)', pct(pp.eL, 2)),
+      kv('Aaa-level loss', aaaTxt),
+      kv('Lognormal sigma', pp.sigma.toFixed(4)),
+      kv('Collateral yield (WAC)', st.wac.toFixed(2) + '%'),
+      kv('Stressed-yield haircut', st.haircut.toFixed(1) + '%'),
+      kv('Servicing fee', st.fee.toFixed(2) + '%'),
+      kv('Remaining term / seasoning', Math.round(st.warm) + ' / ' + Math.round(st.season) + ' months'),
+      kv('Expected / stressed prepayment (ABS)', st.abs.toFixed(2) + '% / ' + st.absStress.toFixed(2) + '%'),
+      kv('Recovery rate / lag', st.rec.toFixed(0) + '% / ' + Math.round(st.lag) + ' months'),
+      kv('Share of loss in year 1', st.loss1.toFixed(0) + '%'),
+      kv('Pool life: no loss / expected / stressed', dd.wal0.toFixed(2) + ' / ' + dd.walEL.toFixed(2) + ' / ' + dd.walStress.toFixed(2) + ' yrs'),
+      kv('Year-1 excess spread leakage (share of credit)', pct(dd.leak, 1))].join('');
+    const cs = [
+      kv('Total notes', pct(pp.sumN, 2) + ' of pool'),
+      kv('Initial overcollateralization', pct(pp.oc0, 2)),
+      kv('OC mode / target / floor', (st.ocMode === 'target' ? 'target' : st.ocMode) + ' / ' + (st.ocTarget ? st.ocTarget + '%' : '—') + ' / ' + (st.ocFloor === '' ? 'initial OC' : st.ocFloor + '%')),
+      kv('Reserve account (upfront)', pct(st.reserve / 100, 2)),
+      kv('Reserve floor / % of pool', st.reserveFloor.toFixed(2) + '% / ' + st.reservePct.toFixed(2) + '%' + (st.reserveAmort ? ' (amortizing)' : ' (non-amortizing)')),
+      kv('Enhancement outside the notes (OC + reserve)', pct(pp.ext, 2)),
+      kv('Weighted-average coupon (cost of funds)', pct(pp.cof, 2)),
+      kv('Principal allocation', st.prinMode === 'seq' ? 'Sequential' : 'Pro rata')].join('');
+    return '<div class="glass panel"><h3 style="margin:0 0 4px">' + esc(d.title) + '</h3><div style="font:700 12px var(--sans);margin-bottom:8px"><span class="' + v(mxm)[1] + '">' + v(mxm)[0] + (mxm ? pl(mxm) : '') + '</span></div><p class="hint" style="margin:0 0 8px">' + esc(d.note) + '</p>' +
+      '<div class="scroll"><table><thead><tr><th style="text-align:left">Collateral assumption</th><th>Value</th></tr></thead><tbody>' + coll + '</tbody></table></div>' +
+      '<div class="scroll" style="margin-top:12px"><table><thead><tr><th style="text-align:left">Structure</th><th>Value</th></tr></thead><tbody>' + cs + '</tbody></table></div>' +
+      '<div class="scroll" style="margin-top:12px"><table><thead><tr><th style="text-align:left">Class</th><th>Size</th><th>Coupon</th><th>Subordination</th><th>OC + reserve</th><th>Hard CE</th><th>Excess spread credit</th><th>Moody\'s</th><th>Model</th><th>Model (fine)</th><th>Yield red. (bps)</th><th>Diff (notches)</th><th>Abs. diff</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="hint" style="margin:8px 0 0">Hard CE is the subordination of junior classes plus overcollateralization and the reserve account, as a share of the original pool. Diff is Moody\'s rating index minus the model\'s: positive means the model is more favourable than Moody\'s, negative means more conservative. The model gives one estimate (the loss-curve method); the cash-flow method has been removed from this version.</p></div>'; }).join('');
+}
+
+
+/* ---------------- imported deals: confirmation and list ---------------- */
+let impDeals = [], impCur = null, toastTimer = null;
+try { const raw = window.localStorage && localStorage.getItem('absShadowDeals'); if (raw) impDeals = JSON.parse(raw) || []; } catch (e) { impDeals = []; }
+function impSave() { try { localStorage.setItem('absShadowDeals', JSON.stringify(impDeals)); } catch (e) { /* storage unavailable: list lasts for this session only */ } }
+function toast(kind, html) {
+  const t = $('impToast'); t.className = 'toast ' + kind; t.innerHTML = '<button class="x" type="button" aria-label="Dismiss">\u00d7</button>' + html; t.hidden = false;
+  t.querySelector('.x').onclick = () => { t.hidden = true; };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, kind === 'err' ? 9000 : 7000);
+}
+function dealSummary(o) { const n = o.classes.length, tot = o.classes.reduce((a, c) => a + (+c.size || 0), 0); return n + ' class' + (n === 1 ? '' : 'es') + ' \u00b7 notes ' + tot.toFixed(2) + '% \u00b7 WAC ' + (+o.wac).toFixed(2) + '% \u00b7 expected loss ' + (+o.pe).toFixed(2) + '%'; }
+function applyDeal(name, deal, id, verb) {
+  loadState(deal); impCur = id; renderImpList();
+  const rs = last && last.r && last.r.mc.rows ? last.r.mc.rows.map((x) => x.name + ' ' + x.coarse).join(', ') : null;
+  const msg = '<b>' + esc(verb) + ' ' + esc(name) + '</b><br>' + esc(dealSummary(state)) + (rs ? '<br>Indicated: ' + esc(rs) : '<br>The deal loaded, but the ratings could not be calculated; check the inputs.');
+  toast('ok', msg); $('impStatus').innerHTML = '<span style="color:var(--good)">\u2713</span> ' + msg.replace(/<br>/g, ' \u00b7 ');
+}
+function importDeal(name, text) {
+  let o; try { o = JSON.parse(text); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object' || !Array.isArray(o.classes) || !o.classes.length || o.classes.some((c) => c == null || typeof c !== 'object')) {
+    const m = '<b>Could not import ' + esc(name) + '</b><br>That file is not a deal exported from this tool. The current deal was not changed.';
+    toast('err', m); $('impStatus').innerHTML = '<span style="color:var(--bad)">\u2717</span> ' + m.replace(/<br>/g, ' \u00b7 '); return;
+  }
+  const key = JSON.stringify(o), ex = impDeals.find((d) => d.name === name && JSON.stringify(d.deal) === key);
+  let id; if (ex) { ex.at = Date.now(); id = ex.id; } else { id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); impDeals.unshift({ id, name, at: Date.now(), deal: o }); impDeals = impDeals.slice(0, 25); }
+  impSave(); applyDeal(name, o, id, 'Imported');
+}
+function renderImpList() {
+  const el = $('impList'); $('impClear').hidden = !impDeals.length;
+  if (!impDeals.length) { el.innerHTML = '<div class="hint">No deals imported yet.</div>'; return; }
+  el.innerHTML = impDeals.slice().sort((a, b) => b.at - a.at).map((d) => '<div class="it' + (d.id === impCur ? ' cur' : '') + '"><div><div class="nm">' + esc(d.name) + (d.id === impCur ? ' <span class="hint">\u00b7 currently loaded</span>' : '') + '</div><div class="meta">' + esc(new Date(d.at).toLocaleString()) + ' \u00b7 ' + esc(dealSummary(d.deal)) + '</div></div><div class="acts"><button class="btn sm" type="button" data-act="load" data-id="' + d.id + '">Load</button><button class="btn sm" type="button" data-act="del" data-id="' + d.id + '">Remove</button></div></div>').join('');
+}
+
+/* ======================================================================
+   Structuring tools: credit enhancement breakdown, rating drivers and cushion,
+   scenario comparison. Every rating below comes from computeAll(), the same
+   loss-curve evaluation used for the main results. Nothing here changes it.
+   ====================================================================== */
+const MINUS = '\u2212';
+const sgnN = (n) => (n > 0 ? '+' + n : n < 0 ? MINUS + Math.abs(n) : '0');
+function dealOf(st) { const o = clone(st); ['sel', 'scen', 'chart', 'page', 'lastInput'].forEach((k) => delete o[k]); return o; }
+const sigState = () => JSON.stringify(dealOf(state));
+function selectClass(i) {
+  state.sel = i; document.querySelectorAll('.tc').forEach((c) => c.setAttribute('aria-pressed', String(+c.dataset.i === i)));
+  scheduleMovers(); scheduleDrivers(); renderCE();
+}
+
+/* ---------------- credit enhancement breakdown ---------------- */
+const CE_COL = { sub: '#818CF8', oc: '#C084FC', res: '#FACC15', es: '#2DD4BF' };
+function ceItems() {
+  const { r, pp } = last, rows = r.mc.rows, n = rows.length, res = state.reserve / 100;
+  return rows.map((x, i) => {
+    let sub = 0; for (let j = i + 1; j < n; j++) sub += rows[j].size;
+    const other = x.enhancement - sub - pp.oc0 - res; // zero unless a class-level adjustment is in use
+    return { x, i, sub: sub + (Math.abs(other) > 1e-9 ? other : 0), oc: pp.oc0, res, hard: x.enhancement, es: x.spread, cap: x.attach };
+  });
+}
+function renderCE() {
+  if (!last) return;
+  const { pp } = last, it = ceItems(), valid = it.filter((o) => o.cap != null);
+  if (!valid.length) { $('ceBox').innerHTML = ''; $('ceTable').innerHTML = ''; return; }
+  const top = Math.max(pp.aaa, ...valid.map((o) => Math.max(o.cap, o.hard))) * 1.06, pc = (v) => v / top * 100;
+  $('ceLegend').innerHTML = [['sub', 'Subordination'], ['oc', 'Overcollateralization'], ['res', 'Reserve account'], ['es', 'Excess spread credit']].map(([k, t]) => '<span><i style="background:' + CE_COL[k] + '"></i>' + t + '</span>').join('') + '<span><i style="background:repeating-linear-gradient(135deg,#FB7185 0 3px,rgba(251,113,133,.4) 3px 6px)"></i>Negative carry</span>';
+  const ref = (v, lab, cls) => '<div class="ceref ' + cls + '" style="left:calc(130px + (100% - 226px) * ' + (v / top).toFixed(5) + ')"><em>' + lab + '</em></div>';
+  let h = '<div class="cewrap">' + ref(pp.eL, 'Expected loss ' + pct(pp.eL, 1), 'a') + ref(pp.aaa, 'Aaa-level loss ' + pct(pp.aaa, 1), 'b');
+  it.forEach((o) => {
+    const x = o.x;
+    if (o.cap == null) { h += '<div class="cerow" data-i="' + o.i + '"><div class="cel"><b>' + esc(x.name) + '</b></div><div class="hint">Class inputs invalid</div><div></div></div>'; return; }
+    const total = o.hard + Math.max(o.es, 0), seg = (v, k, t) => v > 1e-9 ? '<i style="flex:0 0 ' + (v / total * 100).toFixed(3) + '%;background:' + CE_COL[k] + '" title="' + t + ' ' + pct(v, 2) + '"></i>' : '';
+    const neg = o.es < -1e-9 ? '<b class="ceneg" style="width:' + Math.min(100, -o.es / total * 100).toFixed(2) + '%" title="Negative carry ' + pct(-o.es, 2) + '"></b>' : '';
+    h += '<div class="cerow' + (o.i === state.sel ? ' sel' : '') + '" data-i="' + o.i + '" title="Select Class ' + esc(x.name) + '"><div class="cel"><b>' + esc(x.name) + '</b><span class="cer" style="color:' + famCol(x.coarse) + '">' + esc(x.coarse) + '</span></div>' +
+      '<div><div class="cebar" style="width:' + pc(total).toFixed(3) + '%">' + seg(o.sub, 'sub', 'Subordination') + seg(o.oc, 'oc', 'Overcollateralization') + seg(o.res, 'res', 'Reserve account') + seg(o.es, 'es', 'Excess spread credit') + neg + '</div></div><div class="cev">' + pct(o.cap, 1) + '</div></div>';
+  });
+  $('ceBox').innerHTML = h + '</div>';
+  $('ceTable').innerHTML = '<thead><tr><th>Class</th><th>Rating</th><th>Subordination</th><th>OC</th><th>Reserve</th><th>Hard enhancement</th><th>Excess spread credit</th><th>Absorbs up to</th><th>× expected loss</th><th>% of Aaa loss</th></tr></thead><tbody>' +
+    it.map((o) => o.cap == null ? '<tr><td>' + esc(o.x.name) + '</td><td colspan="9">—</td></tr>' : '<tr><td>' + esc(o.x.name) + '</td><td>' + esc(o.x.fine) + '</td><td class="num">' + pct(o.sub, 2) + '</td><td class="num">' + pct(o.oc, 2) + '</td><td class="num">' + pct(o.res, 2) + '</td><td class="num">' + pct(o.hard, 2) + '</td><td class="num">' + (o.es < 0 ? MINUS : '') + pct(Math.abs(o.es), 2) + '</td><td class="num"><b>' + pct(o.cap, 2) + '</b></td><td class="num">' + (o.cap / pp.eL).toFixed(1) + '×</td><td class="num">' + (o.cap / pp.aaa * 100).toFixed(0) + '%</td></tr>').join('') + '</tbody>';
+  $('ceNote').textContent = 'The layers add up to the loss each class can absorb in the model: the subordination of the classes below it, plus the initial overcollateralization and reserve account (the same for every class), plus the excess spread credit. The excess spread credit is the Appendix 2 amount after the yield and prepayment stresses and the year-one leakage haircut. Overcollateralization that builds after closing is paid for from excess spread and shows up only through that leakage haircut, so it is not counted a second time. The dashed lines are reference points, not rating thresholds: a class that absorbs more than the Aaa-level loss can still sit below Aaa, because the rating reflects the expected loss across the whole loss distribution.';
+}
+
+/* ---------------- rating drivers and cushion ---------------- */
+// Each input is moved on a copy of the current deal and the deal is re-rated with computeAll().
+// d is the signed change in the input's own unit (relative for the loss inputs). Positive d raises the input.
+const f2 = (v) => v.toFixed(2) + '%';
+const DRV = [
+  { id: 'el', name: 'Expected loss', rel: true, std: 0.2, adv: 1, base: () => state.pe / 100 * state.dial / 100, fv: (v) => pct(v, 2), lim: () => ({ up: 2, down: 0.8 }), ap: (s, o, d) => { o.peMult *= (1 + d); } },
+  { id: 'aaa', name: 'Aaa-level loss', rel: true, std: 0.1, adv: 1, base: () => last.pp.aaa, fv: (v) => pct(v, 1), lim: () => ({ up: 0.3, down: 0.3 }), ap: (s, o, d) => { o.aaaMult = 1 + d; } },
+  { id: 'oc', name: 'Initial overcollateralization', unit: ' pts', std: 1, adv: -1, base: () => last.pp.oc0 * 100, fv: f2, lim: () => ({ up: Math.max(0, Math.min(8, state.classes[0].size - 0.5)), down: Math.max(0, Math.min(8, last.pp.oc0 * 100)) }), ap: (s, o, d) => { s.classes[0].size -= d; } },
+  { id: 'res', name: 'Reserve account', unit: ' pts', std: 1, adv: -1, base: () => state.reserve, fv: f2, lim: () => ({ up: 5, down: Math.max(0, state.reserve) }), ap: (s, o, d) => { s.reserve += d; } },
+  { id: 'wac', name: 'Collateral yield (WAC)', unit: ' pts', std: 1, adv: -1, base: () => state.wac, fv: f2, lim: () => ({ up: 5, down: Math.max(0, Math.min(5, state.wac - 1)) }), ap: (s, o, d) => { s.wac += d; } },
+  { id: 'hc', name: 'Yield haircut', unit: ' pts', std: 2.5, adv: 1, base: () => state.haircut, fv: (v) => v.toFixed(1) + '%', lim: () => ({ up: Math.max(0, Math.min(15, 94 - state.haircut)), down: Math.max(0, Math.min(15, state.haircut)) }), ap: (s, o, d) => { s.haircut += d; } },
+  { id: 'fee', name: 'Servicing fee', unit: ' pts', std: 0.5, adv: 1, base: () => state.fee, fv: f2, lim: () => ({ up: 2, down: Math.max(0, Math.min(2, state.fee)) }), ap: (s, o, d) => { s.fee += d; } },
+  { id: 'abs', name: 'Expected prepayment speed (ABS)', unit: ' pts', std: 0.5, adv: 1, base: () => state.abs, fv: f2, lim: () => ({ up: 3, down: Math.max(0, Math.min(3, state.abs)) }), ap: (s, o, d) => { s.abs += d; } },
+  { id: 'abss', name: 'Stressed prepayment speed (ABS)', unit: ' pts', std: 0.5, adv: 1, base: () => state.absStress, fv: f2, lim: () => ({ up: 4, down: Math.max(0, Math.min(4, state.absStress)) }), ap: (s, o, d) => { s.absStress += d; } },
+  { id: 'rec', name: 'Recovery rate', unit: ' pts', std: 5, adv: -1, base: () => state.rec, fv: (v) => v.toFixed(0) + '%', lim: () => ({ up: Math.max(0, Math.min(20, 90 - state.rec)), down: Math.max(0, Math.min(20, state.rec)) }), ap: (s, o, d) => { s.rec += d; } },
+  { id: 'cpn', name: 'Note coupons (all classes)', unit: ' pts', std: 0.5, adv: 1, base: () => last.pp.cof * 100, fv: f2, lim: () => ({ up: 2, down: Math.max(0, Math.min(2, Math.min.apply(null, state.classes.map((c) => c.rate)) - 0.1)) }), ap: (s, o, d) => { s.classes.forEach((c) => { c.rate += d; }); } },
+  { id: 'l1', name: 'Share of losses in year one', unit: ' pts', std: 10, adv: 1, skip: () => state.timingSrc !== 'front', base: () => state.loss1, fv: (v) => v.toFixed(0) + '%', lim: () => ({ up: Math.max(0, Math.min(25, 95 - state.loss1)), down: Math.max(0, Math.min(25, state.loss1 - 5)) }), ap: (s, o, d) => { s.loss1 += d; } },
+  { id: 'lag', name: 'Recovery lag', unit: ' mo', std: 3, adv: 1, int: true, base: () => state.lag, fv: (v) => Math.round(v) + ' mo', lim: () => ({ up: 12, down: Math.max(0, Math.round(state.lag)) }), ap: (s, o, d) => { s.lag += d; } }
+];
+const drvTo = (v, d) => v.fv(v.rel ? v.base() * (1 + d) : v.base() + d);
+const drvD = (v, d) => v.rel ? (d >= 0 ? '+' : MINUS) + Math.round(Math.abs(d) * 100) + '%' : (d >= 0 ? '+' : MINUS) + (+Math.abs(d).toFixed(2)) + v.unit;
+function drvEval(v, d) {
+  const s = clone(state), o = { peMult: state.dial / 100 };
+  v.ap(s, o, d);
+  let r; try { r = computeAll(s, o); } catch (e) { return null; }
+  return r.err ? null : r.mc.rows.map((x) => ratingIndex(x.coarse));
+}
+const sens = { tab: 'sum', mult: 1 }; let drvTimer = null, drvCache = {};
+function computeDrivers(mult) {
+  const key = sigState() + '|' + mult; if (drvCache[key]) return drvCache[key];
+  const base = last.r.mc.rows.map((x) => ratingIndex(x.coarse));
+  const res = DRV.filter((v) => !(v.skip && v.skip())).map((v) => {
+    const L = v.lim(), sd = v.std * mult;
+    const mk = (dir) => { let m = Math.min(sd, dir > 0 ? L.up : L.down); if (v.int) m = Math.round(m); if (!(m > 1e-9)) return null; const d = dir * m, idx = drvEval(v, d); return idx ? { d, idx, eff: idx.map((k, i) => base[i] - k) } : null; };
+    return { v, lo: mk(-1), hi: mk(1) };
+  });
+  drvCache = {}; drvCache[key] = { base, res }; return drvCache[key];
+}
+function scheduleDrivers() {
+  clearTimeout(drvTimer); cushJob++;
+  if (sens.tab === 'sum') return;
+  $(sens.tab === 'drv' ? 'drivers' : 'cushion').innerHTML = '<span class="hint">Computing…</span>';
+  drvTimer = setTimeout(sens.tab === 'drv' ? renderDrivers : renderCushion, 300);
+}
+function renderDrivers() {
+  const box = $('drivers'); if (!last || sens.tab !== 'drv') return;
+  const i = state.sel, x = last.r.mc.rows[i]; if (!x) { box.innerHTML = ''; return; }
+  const C = computeDrivers(sens.mult), rows = C.res.map((r) => ({ r, a: r.lo ? r.lo.eff[i] : 0, b: r.hi ? r.hi.eff[i] : 0 }));
+  rows.sort((p, q) => Math.max(Math.abs(q.a), Math.abs(q.b)) - Math.max(Math.abs(p.a), Math.abs(p.b)) || (p.r.v.name < q.r.v.name ? -1 : 1));
+  const mx = Math.max(1, ...rows.map((o) => Math.max(Math.abs(o.a), Math.abs(o.b))));
+  const bar = (e) => { if (e == null) return ''; const w = Math.abs(e) / mx * 96; return e === 0 ? '<i class="zero" style="width:26px">0</i>' : '<i class="' + (e > 0 ? 'pos' : 'neg') + '" style="width:' + w.toFixed(1) + '%">' + sgnN(e) + '</i>'; };
+  const tip = (r, dir, e) => { const sh = dir < 0 ? r.lo : r.hi; return sh ? r.v.name + ' ' + drvD(r.v, sh.d) + ' (' + drvTo(r.v, sh.d) + '): ' + (e === 0 ? 'no change in the indicated rating' : (e > 0 ? 'up ' : 'down ') + Math.abs(e) + ' notch' + (Math.abs(e) > 1 ? 'es' : '')) : 'Not available'; };
+  const lab = (r) => { const sd = (r.lo ? drvD(r.v, r.lo.d) : 'n/a') + ' / ' + (r.hi ? drvD(r.v, r.hi.d) : 'n/a'); return '<b>' + esc(r.v.name) + '</b><span>now ' + esc(r.v.fv(r.v.base())) + ' · ' + sd + '</span>'; };
+  let h = '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><b>Class ' + esc(x.name) + ' · ' + esc(x.coarse) + '</b><span class="hint">Shock size</span><div class="chips" id="drvMult">' +
+    [[0.5, 'Small'], [1, 'Standard'], [2, 'Large']].map(([m, t]) => '<button class="chip" type="button" data-m="' + m + '" aria-pressed="' + (sens.mult === m) + '">' + t + '</button>').join('') + '</div></div>' +
+    '<div class="thead"><span>Input (lower / higher shock)</span><span>◀ input lower</span><span>input higher ▶</span></div>' +
+    rows.map((o) => '<div class="trow"><div class="tl">' + lab(o.r) + '</div><div class="tb l" title="' + esc(tip(o.r, -1, o.a)) + '">' + bar(o.r.lo ? o.a : null) + '</div><div class="tb r" title="' + esc(tip(o.r, 1, o.b)) + '">' + bar(o.r.hi ? o.b : null) + '</div></div>').join('');
+  h += '<p class="hint" style="margin:8px 0 0">Each input is moved on its own, holding the others fixed, and the deal is re-rated. Bars show notches on the coarse scale: green is an upgrade and red is a downgrade. Sorted by the largest effect on this class.</p>';
+  const cn = last.r.mc.rows.map((r) => r.name);
+  h += '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;font-size:12px">All classes</summary><div class="scroll" style="margin-top:6px"><table class="det"><thead><tr><th>Input</th>' + cn.map((n) => '<th>' + esc(n) + '</th>').join('') + '</tr></thead><tbody>' +
+    C.res.map((r) => '<tr><td style="text-align:left">' + esc(r.v.name) + '</td>' + cn.map((n, k) => { const a = r.lo ? r.lo.eff[k] : null, b = r.hi ? r.hi.eff[k] : null, t = (e) => e == null ? '–' : '<span style="color:' + (e > 0 ? 'var(--good)' : e < 0 ? 'var(--bad)' : 'var(--muted)') + '">' + sgnN(e) + '</span>'; return '<td class="num">' + t(a) + ' / ' + t(b) + '</td>'; }).join('') + '</tr>').join('') + '</tbody></table></div><p class="hint" style="margin:6px 0 0">Notch change when the input is lowered / raised.</p></details>';
+  h += '<p class="hint" style="margin:8px 0 0">Expected loss is net of recoveries, so a higher recovery rate means more gross defaults for the same net loss and less excess spread. A few inputs, such as recovery, prepayment timing and the share of losses in year one, act through the excess spread estimate and can move ratings in the opposite direction to what you might expect. The figures are what the model gives.</p>';
+  box.innerHTML = h;
+}
+
+// Cushion: how far each input can move, one at a time, before the class falls by one or two notches.
+let cushJob = 0, cush = null;
+function runGen(gen, onDone, stale) {
+  const step = () => { const t0 = performance.now(); for (;;) { if (stale()) return; const r = gen.next(); if (r.done) { onDone(r.value); return; } if (performance.now() - t0 > 30) { setTimeout(step, 0); return; } } };
+  step();
+}
+function* cushGrid(base) {
+  const std = computeDrivers(1), grid = [];
+  for (const rr of std.res) {
+    const v = rr.v, L = v.lim(), dirs = [];
+    [[rr.lo, -1], [rr.hi, 1]].forEach(([e, dir]) => { if (e && e.eff.some((q) => q < 0)) dirs.push(dir); });
+    if (!dirs.length) dirs.push(v.adv);
+    for (const dir of dirs) {
+      let max = dir > 0 ? L.up : L.down; if (v.int) max = Math.round(max); if (!(max > 1e-9)) continue;
+      const pts = [];
+      for (let k = 1; k <= 8; k++) { const d = dir * (v.int ? Math.max(1, Math.round(max * k / 8)) : max * k / 8), idx = drvEval(v, d); yield; if (!idx) break; if (!pts.length || pts[pts.length - 1].d !== d) pts.push({ d, idx }); }
+      grid.push({ v, dir, max, pts });
+    }
+  }
+  return grid;
+}
+function* cushRefine(grid, base, i) {
+  const byVar = new Map(); grid.forEach((g) => { if (!byVar.has(g.v.id)) byVar.set(g.v.id, []); byVar.get(g.v.id).push(g); });
+  const out = [];
+  for (const [, gs] of byVar) {
+    const v = gs[0].v, t = {};
+    for (const T of [1, 2]) {
+      if (base[i] + T > 16) { t[T] = 'na'; continue; }
+      let best = null;
+      for (const g of gs) { const k = g.pts.findIndex((p) => p.idx[i] - base[i] >= T); if (k < 0) continue; const hi = g.pts[k].d, lo = k ? g.pts[k - 1].d : 0, score = Math.abs(hi) / v.std; if (!best || score < best.score) best = { g, lo, hi, score }; }
+      if (!best) { t[T] = null; continue; }
+      let lo = best.lo, hi = best.hi;
+      for (let n = 0; n < 6; n++) { const m = (lo + hi) / 2, idx = drvEval(v, m); yield; if (idx && idx[i] - base[i] >= T) hi = m; else lo = m; }
+      if (v.int) hi = Math.sign(hi) * Math.ceil(Math.abs(hi) - 1e-9);
+      t[T] = { d: hi, dir: best.g.dir, score: Math.abs(hi) / v.std };
+    }
+    out.push({ v, t, rng: gs.map((g) => g.max) });
+  }
+  return out;
+}
+function renderCushion() {
+  const box = $('cushion'); if (!last || sens.tab !== 'cush') return;
+  const i = state.sel, x = last.r.mc.rows[i]; if (!x) { box.innerHTML = ''; return; }
+  const sig = sigState(), base = last.r.mc.rows.map((r) => ratingIndex(r.coarse));
+  if (base[i] >= 16) { box.innerHTML = '<b>Class ' + esc(x.name) + ' · ' + esc(x.coarse) + '</b><p class="hint">This class is already at the lowest rating on the scale, so there is no further downgrade to measure.</p>'; return; }
+  const job = ++cushJob, stale = () => job !== cushJob || sig !== sigState();
+  const show = (res) => {
+    res.sort((p, q) => (p.t[1] ? p.t[1].score : 1e9) - (q.t[1] ? q.t[1].score : 1e9));
+    const cell = (v, e, T) => { if (e === 'na') return '<span class="hint">n/a</span>'; if (!e) return '<span class="hint">no downgrade within the tested range</span>'; return '<b>' + esc(drvTo(v, e.d)) + '</b> <span class="hint">(' + esc(drvD(v, e.d)) + ')</span>'; };
+    box.innerHTML = '<b>Class ' + esc(x.name) + ' · ' + esc(x.coarse) + '</b><p class="hint" style="margin:4px 0 8px">How far each input can move against the class, one at a time, before the indicated rating falls.</p><div class="scroll"><table class="cush"><thead><tr><th>Input</th><th>Down one notch</th><th>Down two notches</th></tr></thead><tbody>' +
+      res.map((r) => { const e1 = r.t[1], sc = e1 && e1 !== 'na' ? e1.score : null, cls = sc == null ? 'g' : sc <= 1 ? '' : sc <= 2 ? 'm' : 'g', w = sc == null ? 100 : Math.min(100, sc / 6 * 100);
+        return '<tr><td><b>' + esc(r.v.name) + '</b><div class="hint">now ' + esc(r.v.fv(r.v.base())) + '</div></td><td>' + cell(r.v, e1, 1) + '<div class="cb ' + cls + '" style="width:' + w.toFixed(0) + '%" title="' + (sc == null ? 'No downgrade in range' : 'Cushion = ' + sc.toFixed(1) + ' × the standard shock') + '"></div></td><td>' + cell(r.v, r.t[2], 2) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<p class="hint" style="margin:8px 0 0">Sorted by cushion relative to a standard shock, smallest first; the bar shows that cushion (red: under one standard shock, amber: under two). The input is moved in whichever direction hurts this class and the deal is re-rated until the class falls by the stated number of notches; the other inputs are held at their current values. Ratings move in steps and the search is a numerical one, so treat figures as approximate.</p>';
+  };
+  if (cush && cush.sig === sig && cush.cls[i]) { show(cush.cls[i]); return; }
+  box.innerHTML = '<span class="hint">Computing cushions…</span>';
+  const withGrid = (grid) => { cush = { sig, grid, cls: (cush && cush.sig === sig && cush.cls) || {} }; runGen(cushRefine(grid, base, i), (res) => { cush.cls[i] = res; if (!stale() && sens.tab === 'cush') show(res); }, stale); };
+  if (cush && cush.sig === sig && cush.grid) withGrid(cush.grid); else runGen(cushGrid(base), withGrid, stale);
+}
+
+/* ---------------- scenario comparison ---------------- */
+let cmpList = [], cmpSel = [], cmpRef = null;
+try { const raw = window.localStorage && localStorage.getItem('absShadowScenarios'); if (raw) cmpList = JSON.parse(raw) || []; } catch (e) { cmpList = []; }
+cmpSel = cmpList.slice(0, 4).map((q) => q.id); if (cmpList.length) cmpRef = cmpList[0].id;
+function cmpPersist() { try { localStorage.setItem('absShadowScenarios', JSON.stringify(cmpList)); } catch (e) { /* list lasts for this session only */ } }
+function saveScenario(name) {
+  if (cmpList.length >= 8) { toast('err', '<b>Scenario limit reached</b><br>Remove a saved scenario before saving another (maximum 8).'); return null; }
+  const nm = (name || '').trim() || 'Scenario ' + (cmpList.length + 1), id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  cmpList.push({ id, name: nm, at: Date.now(), deal: dealOf(state) });
+  if (cmpSel.length < 4) cmpSel.push(id); if (!cmpRef) cmpRef = id;
+  cmpPersist(); return id;
+}
+function cmpColumns() {
+  const cols = [{ id: 'cur', name: 'Current inputs', sub: 'live, not saved', st: state }];
+  cmpSel.forEach((id) => { const q = cmpList.find((z) => z.id === id); if (q) cols.push({ id, name: q.name, sub: new Date(q.at).toLocaleString(), st: Object.assign(clone(PRESETS.prime), clone(q.deal)), saved: true }); });
+  cols.forEach((c) => { try { c.out = computeAll(c.st, { peMult: (c.st.dial == null ? 100 : c.st.dial) / 100 }); } catch (e) { c.out = { err: e.message }; } });
+  return cols;
+}
+function renderCompare() {
+  const cols = cmpColumns(), ref = cols.find((c) => c.id === cmpRef) || cols[0];
+  $('cmpChips').innerHTML = cmpList.length ? cmpList.map((q) => '<button class="chip" type="button" data-id="' + q.id + '" aria-pressed="' + cmpSel.includes(q.id) + '">' + esc(q.name) + '</button>').join('') : '<span class="hint">No saved scenarios yet. Save the current inputs as a base case, change the structure, and save again.</span>';
+  $('cmpRef').innerHTML = cols.map((c) => '<option value="' + c.id + '"' + (c === ref ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+  const names = []; cols.forEach((c) => { if (!c.out.err) c.out.mc.rows.forEach((x) => { if (!names.includes(x.name)) names.push(x.name); }); });
+  const rowOf = (c, n) => c.out.err ? null : c.out.mc.rows.find((x) => x.name === n) || null;
+  const table = []; // { sec } or { label, cells:[{h,k}], inp }
+  const sec = (t) => table.push({ sec: t });
+  const add = (label, fn, inp, cls) => table.push({ label, inp: !!inp, cls, cells: cols.map((c) => { if (c.out.err) return { h: '—', k: '—' }; const v = fn(c); return typeof v === 'string' ? { h: v, k: v } : v; }) });
+  sec('Indicated ratings');
+  names.forEach((n) => add('Class ' + n, (c) => { const x = rowOf(c, n); if (!x) return '—'; const rx = rowOf(ref, n); let chip = ''; if (c !== ref && rx) { const d = ratingIndex(rx.coarse) - ratingIndex(x.coarse); chip = '<span class="dchip ' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq') + '" title="Notches versus the reference column">' + (d === 0 ? '=' : sgnN(d)) + '</span>'; } return { h: '<span class="rt" style="color:' + famCol(x.coarse) + '">' + esc(x.coarse) + '</span>' + chip + '<div class="hint">' + esc(x.fine) + '</div>', k: x.coarse }; }));
+  sec('Capital structure');
+  add('Capital stack', (c) => { const rs = c.out.mc.rows, pp = c.out.pp; return { h: '<div class="stk" title="Classes from senior to junior, then overcollateralization">' + rs.map((x, i) => '<i style="flex:' + x.size + ';background:' + PAL[i % PAL.length] + '" title="Class ' + esc(x.name) + ' ' + pct(x.size, 2) + '"></i>').join('') + '<i style="flex:' + pp.oc0 + ';background:' + CE_COL.oc + '" title="Overcollateralization ' + pct(pp.oc0, 2) + '"></i></div>', k: 'stk' }; });
+  names.forEach((n) => add('Class ' + n + ' size', (c) => { const x = rowOf(c, n); return x ? pct(x.size, 2) : '—'; }, true));
+  names.forEach((n) => add('Class ' + n + ' coupon', (c) => { const k = c.st.classes.find((z) => (z.name || '?') === n); return k ? (+k.rate).toFixed(2) + '%' : '—'; }, true));
+  add('Total notes', (c) => pct(c.out.pp.sumN, 2));
+  add('Initial overcollateralization', (c) => pct(c.out.pp.oc0, 2));
+  add('Reserve account', (c) => (+c.st.reserve).toFixed(2) + '%', true);
+  add('Weighted-average coupon', (c) => pct(c.out.pp.cof, 2));
+  sec('Credit enhancement');
+  names.forEach((n) => add('Class ' + n + ' hard enhancement', (c) => { const x = rowOf(c, n); return x ? pct(x.enhancement, 2) : '—'; }));
+  names.forEach((n) => add('Class ' + n + ' excess spread credit', (c) => { const x = rowOf(c, n); return x ? (x.spread < 0 ? MINUS : '') + pct(Math.abs(x.spread), 2) : '—'; }));
+  names.forEach((n) => add('Class ' + n + ' absorbs losses up to', (c) => { const x = rowOf(c, n); return x && x.attach != null ? pct(x.attach, 2) : '—'; }));
+  sec('Key assumptions');
+  add('Expected loss', (c) => (+c.st.pe * (c.st.dial == null ? 100 : c.st.dial) / 100).toFixed(2) + '% (' + c.st.peKind + ')', true);
+  add('Aaa-level loss', (c) => pct(c.out.pp.aaa, 1));
+  add('Collateral yield (WAC)', (c) => (+c.st.wac).toFixed(2) + '%', true);
+  add('Yield haircut', (c) => (+c.st.haircut).toFixed(1) + '%', true);
+  add('Servicing fee', (c) => (+c.st.fee).toFixed(2) + '%', true);
+  add('Expected / stressed prepayment (ABS)', (c) => (+c.st.abs).toFixed(2) + '% / ' + (+c.st.absStress).toFixed(2) + '%', true);
+  add('Recovery rate', (c) => (+c.st.rec).toFixed(0) + '%', true);
+  add('Excess spread policy', (c) => c.st.ocMode === 'sweep' ? 'Full turbo' : 'OC target ' + (+c.st.ocTarget || 0) + '%, floor ' + (c.st.ocFloor === '' || c.st.ocFloor == null ? 'initial OC' : c.st.ocFloor + '%'), true);
+  const refIdx = cols.indexOf(ref), changed = cols.map(() => []);
+  const rowsHtml = table.map((r) => {
+    if (r.sec) return '<tr class="sec"><td colspan="' + (cols.length + 1) + '">' + r.sec + '</td></tr>';
+    return '<tr><td>' + esc(r.label) + '</td>' + r.cells.map((c, j) => { const diff = j !== refIdx && c.k !== r.cells[refIdx].k && r.cells[refIdx].k !== 'stk'; if (diff && r.inp) changed[j].push(r.label); return '<td' + (diff ? ' class="chg"' : '') + '>' + c.h + '</td>'; }).join('') + '</tr>';
+  }).join('');
+  const head = '<thead><tr><th></th>' + cols.map((c) => '<th><div class="rf" style="margin:0 0 4px;height:12px">' + (c === ref ? 'reference' : '') + '</div>' + (c.saved ? '<input class="cmpnm" data-id="' + c.id + '" value="' + esc(c.name) + '" maxlength="40" aria-label="Scenario name">' : '<div style="padding:6px 0;font-weight:700">' + esc(c.name) + '</div>') + '<div class="hint" style="font-weight:400">' + esc(c.sub) + '</div>' +
+    (c.saved ? '<div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end"><button class="btn sm" type="button" data-act="load" data-id="' + c.id + '">Load</button><button class="btn sm" type="button" data-act="del" data-id="' + c.id + '">Remove</button></div>' : '<div style="margin-top:6px"></div>') + (c.out.err ? '<div class="msg err" style="margin:6px 0 0;white-space:normal">' + esc(c.out.err) + '</div>' : '') + '</th>').join('') + '</tr>' +
+    '<tr><td style="font-size:11.5px;color:var(--muted)">Inputs changed versus the reference</td>' + cols.map((c, j) => '<td class="wr">' + (j === refIdx ? '<span class="hint">—</span>' : changed[j].length ? esc(changed[j].slice(0, 8).join(', ')) + (changed[j].length > 8 ? ' +' + (changed[j].length - 8) + ' more' : '') : '<span class="hint">no input differences</span>') + '</td>').join('') + '</tr></thead>';
+  $('cmpBody').innerHTML = '<table class="cmpt">' + head + '<tbody>' + rowsHtml + '</tbody></table>';
+}
+function loadScenario(id) {
+  const q = cmpList.find((z) => z.id === id); if (!q) return;
+  loadState(q.deal); if (q.deal.dial != null) { state.dial = q.deal.dial; syncInputs(); recalc(); }
+  nav('res'); toast('ok', '<b>Loaded ' + esc(q.name) + '</b><br>The inputs and results now reflect this scenario.');
+}
+function bindStructuring() {
+  $('sensTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return; sens.tab = b.dataset.tab;
+    document.querySelectorAll('#sensTabs .chip').forEach((c) => c.setAttribute('aria-pressed', String(c === b)));
+    $('movers').hidden = sens.tab !== 'sum'; $('drivers').hidden = sens.tab !== 'drv'; $('cushion').hidden = sens.tab !== 'cush';
+    scheduleDrivers();
+  });
+  $('drivers').addEventListener('click', (e) => { const b = e.target.closest('#drvMult .chip'); if (!b) return; sens.mult = +b.dataset.m; renderDrivers(); });
+  $('ceBox').addEventListener('click', (e) => { const r = e.target.closest('.cerow'); if (!r || !last) return; const i = +r.dataset.i; if (i !== state.sel) selectClass(i); });
+  $('btnSaveScen').addEventListener('click', () => { const id = saveScenario(''); if (!id) return; const q = cmpList.find((z) => z.id === id); toast('ok', '<b>Saved as ' + esc(q.name) + '</b><br>Rename it or compare it with other structures on the Compare page.<br><button class="btn sm" type="button" data-go="cmp" style="margin-top:8px">Open comparison</button>'); });
+  $('impToast').addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { nav(g.dataset.go); $('impToast').hidden = true; } });
+  $('cmpSave').addEventListener('click', () => { const id = saveScenario($('cmpName').value); if (!id) return; $('cmpName').value = ''; renderCompare(); });
+  $('cmpName').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cmpSave').click(); });
+  $('cmpRef').addEventListener('change', (e) => { cmpRef = e.target.value; renderCompare(); });
+  $('cmpChips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b || !b.dataset.id) return; const id = b.dataset.id, k = cmpSel.indexOf(id);
+    if (k >= 0) cmpSel.splice(k, 1); else if (cmpSel.length >= 4) { toast('err', '<b>Four saved scenarios at most</b><br>Deselect one to add another.'); return; } else cmpSel.push(id);
+    renderCompare();
+  });
+  $('cmpBody').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return; const id = b.dataset.id;
+    if (b.dataset.act === 'load') loadScenario(id);
+    else { cmpList = cmpList.filter((z) => z.id !== id); cmpSel = cmpSel.filter((z) => z !== id); if (cmpRef === id) cmpRef = null; cmpPersist(); renderCompare(); }
+  });
+  $('cmpBody').addEventListener('change', (e) => { const t = e.target.closest('input.cmpnm'); if (!t) return; const q = cmpList.find((z) => z.id === t.dataset.id); if (q) { q.name = t.value.trim() || q.name; cmpPersist(); renderCompare(); } });
+}
+
+/* ---------------- boot ---------------- */
+bind(); syncInputs(); recalc();
+
+</script>
+</body>
+</html>
